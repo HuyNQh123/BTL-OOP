@@ -18,8 +18,7 @@ import java.util.List;
 
 /**
  * Service xử lý kiểm tra và phát sinh cảnh báo (cảnh báo khi phong bì đạt 80%,
- * vượt hạn mức, nhắc nhở định kỳ).
- * Phụ trách bởi: Thành viên 4.
+ * vượt hạn mức, nhắc nhở định kỳ). Phụ trách bởi: Thành viên 4.
  */
 @Service
 @RequiredArgsConstructor
@@ -42,8 +41,8 @@ public class AlertService {
 
         refreshBudgetAlerts();
 
-        return notificationRepository.findByUserIdOrderByCreatedAtDesc(
-                currentUserService.getCurrentUserId());
+        return notificationRepository
+                .findByUserIdOrderByCreatedAtDesc(currentUserService.getCurrentUserId());
     }
 
     public long getUnreadNotificationCount() {
@@ -79,12 +78,14 @@ public class AlertService {
         List<Notification> existing = new ArrayList<>(
                 notificationRepository.findByUserIdOrderByCreatedAtDesc(user.getId()));
 
-        List<BudgetPeriod> budgets = budgetRepository.findByWorkspaceIdOrderByYearDescMonthDesc(workspaceId);
+        List<BudgetPeriod> budgets = budgetRepository
+                .findByWorkspaceIdOrderByYearDescMonthDesc(workspaceId);
 
         for (BudgetPeriod budget : budgets) {
 
             if (budget.getStatus() != BudgetStatus.CONFIRMED
-                    || budget.getMonth() != today.getMonthValue() || budget.getYear() != today.getYear()) {
+                    || budget.getMonth() != today.getMonthValue()
+                    || budget.getYear() != today.getYear()) {
 
                 continue;
             }
@@ -98,10 +99,12 @@ public class AlertService {
                     continue;
                 }
 
-                String title = type == NotificationType.OVERSPENT ? "Đã chạm hạn mức" : "Sắp chạm hạn mức";
+                String title = type == NotificationType.OVERSPENT ? "Đã chạm hạn mức"
+                        : "Sắp chạm hạn mức";
 
                 String message = String.format("Phong bì %s đã chi %s trên %s.", envelope.getName(),
-                        envelope.getSpentAmount().toPlainString(), envelope.getAllocatedAmount().toPlainString());
+                        envelope.getSpentAmount().toPlainString(),
+                        envelope.getAllocatedAmount().toPlainString());
 
                 boolean alreadyCreated = existing.stream()
                         .anyMatch(item -> item.getType() == type && item.getTitle().equals(title)
@@ -110,7 +113,8 @@ public class AlertService {
 
                 if (!alreadyCreated) {
 
-                    Notification notification = new Notification(user, type, title, message, "/budgets");
+                    Notification notification = new Notification(user, type, title, message,
+                            "/budgets");
 
                     notification.setStatus(NotificationStatus.SENT);
 
@@ -122,56 +126,92 @@ public class AlertService {
         }
     }
 
-    /** Runs once per minute; settings control reminder times and reminders are deduplicated per hour/day. */
+    /**
+     * Chạy mỗi phút một lần; các thiết lập kiểm soát thời điểm nhắc nhở, đồng
+     * thời các thông báo nhắc nhở được loại bỏ trùng lặp theo giờ/ngày.
+     */
     @Transactional
     public void runScheduledReminders() {
-        LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")).withSecond(0).withNano(0);
+
+        // Lấy thời gian và duyệt người dùng
+        LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")).withSecond(0)
+                .withNano(0);
         LocalDate today = now.toLocalDate();
 
+        // Lấy mọi bản ghi cài đặt đã lưu
         for (UserFinanceSettings settings : settingsRepository.findAll()) {
-            User user = settings.getUser();
-            LocalTime budgetReminder = settings.getBudgetReminderTime() == null
-                    ? LocalTime.of(10, 0) : settings.getBudgetReminderTime();
-            LocalTime stopSpendingReminder = settings.getDailyReminderTime() == null
-                    ? LocalTime.of(22, 0) : settings.getDailyReminderTime();
 
+            User user = settings.getUser();
+
+            LocalTime budgetReminder = settings.getBudgetReminderTime() == null
+                    ? LocalTime.of(10, 0)
+                    : settings.getBudgetReminderTime();
+            LocalTime stopSpendingReminder = settings.getDailyReminderTime() == null
+                    ? LocalTime.of(22, 0)
+                    : settings.getDailyReminderTime();
+
+            // Nhánh nhắc phân bổ ngân sách
             if (isHourlyReminderTime(now.toLocalTime(), budgetReminder, stopSpendingReminder)
                     && !hasConfirmedBudget(user, today)) {
+
                 LocalDateTime hourStart = now.withMinute(0);
+
                 createReminderUnlessExists(user, NotificationType.BUDGET_REMINDER,
-                        "Cần phân bổ ngân sách", "Ngân sách tháng này chưa được phân bổ và xác nhận. Hãy hoàn tất kế hoạch chi tiêu.",
+                        "Cần phân bổ ngân sách",
+                        "Ngân sách tháng này chưa được phân bổ và xác nhận. Hãy hoàn tất kế hoạch chi tiêu.",
                         "/budgets", hourStart, hourStart.plusHours(1));
             }
 
+            // Nhắc kết thúc chi tiêu
             if (now.toLocalTime().getHour() == stopSpendingReminder.getHour()
                     && now.toLocalTime().getMinute() == stopSpendingReminder.getMinute()) {
+
                 LocalDateTime dayStart = today.atStartOfDay();
+
                 createReminderUnlessExists(user, NotificationType.DAILY_CLOSE,
-                        "Đến giờ kết thúc chi tiêu", "Hãy dừng các khoản chi trong ngày và rà soát lại giao dịch đã phát sinh.",
+                        "Đến giờ kết thúc chi tiêu",
+                        "Hãy dừng các khoản chi trong ngày và rà soát lại giao dịch đã phát sinh.",
                         "/transactions", dayStart, dayStart.plusDays(1));
             }
         }
     }
 
     private boolean isHourlyReminderTime(LocalTime now, LocalTime reminder, LocalTime stop) {
-        if (!now.isBefore(reminder) || !now.isBefore(stop) || now.getMinute() != reminder.getMinute()) return false;
+
+        if (now.isBefore(reminder) || !now.isBefore(stop)
+                || now.getMinute() != reminder.getMinute())
+            return false;
+
         return (now.toSecondOfDay() - reminder.toSecondOfDay()) % 3600 == 0;
     }
 
+    // User này có ít nhất một ngân sách cá nhân của tháng/năm được truyền vào
+    // đã ở trạng thái CONFIRMED hoặc CLOSED không?
     private boolean hasConfirmedBudget(User user, LocalDate today) {
-        return workspaceRepository.findByOwnerIdAndType(user.getId(), WorkspaceType.PERSONAL).stream()
-                .map(workspace -> budgetRepository.findByWorkspaceIdAndMonthAndYear(workspace.getId(),
-                        today.getMonthValue(), today.getYear()).orElse(null))
-                .anyMatch(budget -> budget != null
-                        && (budget.getStatus() == BudgetStatus.CONFIRMED || budget.getStatus() == BudgetStatus.CLOSED));
+
+        // Lấy các workspace cá nhân do user sở hữu
+        return workspaceRepository.findByOwnerIdAndType(user.getId(), WorkspaceType.PERSONAL)
+                .stream()
+                .map(workspace -> budgetRepository.findByWorkspaceIdAndMonthAndYear(
+                        workspace.getId(), today.getMonthValue(), today.getYear()).orElse(null))
+                .anyMatch(budget -> budget != null && (budget.getStatus() == BudgetStatus.CONFIRMED
+                        || budget.getStatus() == BudgetStatus.CLOSED));
     }
 
-    private void createReminderUnlessExists(User user, NotificationType type, String title, String message,
-            String actionUrl, LocalDateTime start, LocalDateTime end) {
-        if (!notificationRepository.existsByUserIdAndTypeAndCreatedAtBetween(user.getId(), type, start, end)) {
+    // Chỉ tạo thông báo khi chưa có thông báo cùng loại cho cùng user trong
+    // khoảng thời gian đã định.
+    private void createReminderUnlessExists(User user, NotificationType type, String title,
+            String message, String actionUrl, LocalDateTime start, LocalDateTime end) {
+
+        // Hỏi xem có bản ghi nào trùng chưa. Nếu chưa thì tiếp tục
+        if (!notificationRepository.existsByUserIdAndTypeAndCreatedAtBetween(user.getId(), type,
+                start, end)) {
+
+            // Nếu chưa có, code tạo Notification
             Notification notification = new Notification(user, type, title, message, actionUrl);
             notification.setStatus(NotificationStatus.SENT);
             Notification saved = notificationRepository.save(notification);
+
             emailService.sendNotificationEmail(saved);
         }
     }
@@ -191,11 +231,10 @@ public class AlertService {
             return NotificationType.OVERSPENT;
         }
 
-        BigDecimal percentUsed = spent.multiply(BigDecimal.valueOf(100))
-                .divide(allocated, 2, java.math.RoundingMode.DOWN);
+        BigDecimal percentUsed = spent.multiply(BigDecimal.valueOf(100)).divide(allocated, 2,
+                java.math.RoundingMode.DOWN);
 
-        int threshold = envelope.getWarningThreshold() == null
-                ? DEFAULT_WARNING_THRESHOLD
+        int threshold = envelope.getWarningThreshold() == null ? DEFAULT_WARNING_THRESHOLD
                 : envelope.getWarningThreshold();
 
         return percentUsed.compareTo(BigDecimal.valueOf(threshold)) >= 0

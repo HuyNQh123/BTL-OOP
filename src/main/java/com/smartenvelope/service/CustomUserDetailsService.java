@@ -18,8 +18,8 @@ import java.util.List;
 
 /**
  * Service xác thực tài khoản người dùng từ cơ sở dữ liệu cho Spring Security.
- * Hỗ trợ đăng nhập linh hoạt bằng email hoặc tên đăng nhập (username).
- * Phụ trách bởi: Thành viên 1.
+ * Hỗ trợ đăng nhập linh hoạt bằng email hoặc tên đăng nhập (username). Phụ
+ * trách bởi: Thành viên 1.
  */
 @Service
 public class CustomUserDetailsService implements UserDetailsService {
@@ -41,7 +41,8 @@ public class CustomUserDetailsService implements UserDetailsService {
 
         // Kiểm tra trạng thái tài khoản
         if (user.getStatus() == UserStatus.LOCKED) {
-            throw new LockedException("Tài khoản của bạn đã bị khóa. Vui lòng liên hệ Quản trị viên.");
+            throw new LockedException(
+                    "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ Quản trị viên.");
         }
         if (user.getStatus() == UserStatus.INACTIVE) {
             throw new DisabledException("Tài khoản chưa được kích hoạt.");
@@ -54,7 +55,8 @@ public class CustomUserDetailsService implements UserDetailsService {
     }
 
     /**
-     * Lớp mở rộng UserDetails lưu trữ thêm thông tin id và họ tên người dùng để hiển thị trên giao diện.
+     * Lớp mở rộng UserDetails lưu trữ thêm thông tin id và họ tên người dùng để
+     * hiển thị trên giao diện.
      */
     public static class CustomUserDetails implements UserDetails {
         private final Long id;
@@ -126,4 +128,3 @@ public class CustomUserDetailsService implements UserDetailsService {
         }
     }
 }
-

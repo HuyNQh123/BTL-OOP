@@ -33,7 +33,8 @@ public record FinanceSettingsRequest(
         LocalTime dailyReminderTime) {
 
     public static FinanceSettingsRequest from(UserFinanceSettings settings) {
-        return new FinanceSettingsRequest(settings.getSalaryDay(), settings.getExpectedSalary(), settings.getHourlyWage(),
-                settings.getBudgetReminderTime(), settings.getDailyReminderTime());
+        return new FinanceSettingsRequest(settings.getSalaryDay(), settings.getExpectedSalary(),
+                settings.getHourlyWage(), settings.getBudgetReminderTime(),
+                settings.getDailyReminderTime());
     }
 }

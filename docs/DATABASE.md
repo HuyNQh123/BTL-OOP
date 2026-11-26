@@ -2,7 +2,7 @@
 
 ## Kết nối
 
-Ứng dụng đọc cấu hình MySQL từ `.env` khi khởi động bằng `run.ps1`, `run.bat` hoặc cấu hình chạy VS Code. Tên biến và giá trị mẫu nằm trong [.env.example](../.env.example). Tạo database rỗng `smart_envelope` trước lần chạy đầu; Flyway sẽ tạo bảng và cập nhật các phiên bản migration.
+Ứng dụng đọc cấu hình MySQL từ `.env` khi khởi động qua cấu hình chạy VS Code hoặc `run.bat`. Tên biến và giá trị mẫu nằm trong [.env.example](../.env.example). Tạo database rỗng `smart_envelope` trước lần chạy đầu; Flyway sẽ tạo bảng và cập nhật các phiên bản migration.
 
 ## Migration
 

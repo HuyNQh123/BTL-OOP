@@ -50,19 +50,15 @@ DB_PASSWORD=mat_khau_mysql_cua_ban
 
 ### 3. Khởi chạy ứng dụng
 
-**Windows PowerShell (khuyến nghị):**
+**VS Code:** mở `SmartEnvelopeApplication.java` rồi bấm Run. Cấu hình trong `.vscode/launch.json` nạp biến môi trường từ `.env`.
 
-```powershell
-./run.ps1
-```
-
-**Windows Command Prompt:**
+**Windows Command Prompt (chạy từ terminal):**
 
 ```bat
 run.bat
 ```
 
-Hai script trên nạp biến trong `.env`, sau đó chạy `mvn spring-boot:run`. Có thể chạy trực tiếp `SmartEnvelopeApplication` trong IDE; cấu hình VS Code hiện tại dùng `.env` qua `.vscode/launch.json`.
+`run.bat` nạp biến trong `.env`, sau đó chạy `mvn spring-boot:run`. Có thể chạy trực tiếp `SmartEnvelopeApplication` trong IDE; cấu hình VS Code hiện tại dùng `.env` qua `.vscode/launch.json`.
 
 Lệnh `mvn spring-boot:run` chạy trực tiếp trong terminal **không tự đọc file `.env`**. Nếu dùng lệnh này, hãy khai báo biến môi trường trong terminal/Run Configuration trước.
 

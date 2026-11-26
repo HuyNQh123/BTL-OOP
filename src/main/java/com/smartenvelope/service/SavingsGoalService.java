@@ -58,8 +58,8 @@ public class SavingsGoalService {
         LocalDate payday = today.withDayOfMonth(Math.min(salaryDay, today.lengthOfMonth()));
         String monthLabel = previousMonth.format(DateTimeFormatter.ofPattern("MM/yyyy"));
 
-        BudgetPeriod budget = budgetRepository.findByWorkspaceIdAndMonthAndYear(
-                workspaceId, previousMonth.getMonthValue(), previousMonth.getYear()).orElse(null);
+        BudgetPeriod budget = budgetRepository.findByWorkspaceIdAndMonthAndYear(workspaceId,
+                previousMonth.getMonthValue(), previousMonth.getYear()).orElse(null);
         if (budget == null) {
             return new SurplusInfo(false, monthLabel, BigDecimal.ZERO,
                     "Chưa có ngân sách tháng trước để chuyển số dư.");
@@ -82,7 +82,8 @@ public class SavingsGoalService {
         }
         if (today.isBefore(payday)) {
             return new SurplusInfo(false, monthLabel, remaining,
-                    "Có thể chuyển tiền dư từ ngày nhận lương " + payday.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ".");
+                    "Có thể chuyển tiền dư từ ngày nhận lương "
+                            + payday.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ".");
         }
         return new SurplusInfo(true, monthLabel, remaining,
                 "Tiền dư sẽ được chuyển vào mục tiêu bạn chọn.");
@@ -120,7 +121,8 @@ public class SavingsGoalService {
         goal = goalRepository.save(goal);
 
         if (initialAmount.signum() > 0) {
-            transferToPiggyBank(workspace, initialAmount, goal, null, PiggyBankEntryType.MANUAL_DEPOSIT,
+            transferToPiggyBank(workspace, initialAmount, goal, null,
+                    PiggyBankEntryType.MANUAL_DEPOSIT,
                     "Nạp thủ công cho mục tiêu: " + goal.getName());
         }
 
@@ -162,8 +164,8 @@ public class SavingsGoalService {
             goal.setStatus(SavingsGoalStatus.COMPLETED);
         }
 
-        transferToPiggyBank(goal.getWorkspace(), amount, goal, null, PiggyBankEntryType.MANUAL_DEPOSIT,
-                "Nạp thủ công cho mục tiêu: " + goal.getName());
+        transferToPiggyBank(goal.getWorkspace(), amount, goal, null,
+                PiggyBankEntryType.MANUAL_DEPOSIT, "Nạp thủ công cho mục tiêu: " + goal.getName());
     }
 
     @Transactional
@@ -171,7 +173,8 @@ public class SavingsGoalService {
         requireEditorRole();
         SavingsGoal goal = getGoalInCurrentWorkspace(goalId);
         if (goal.getStatus() != SavingsGoalStatus.ACTIVE)
-            throw new IllegalArgumentException("Chỉ có thể nhận tiền dư vào mục tiêu đang hoạt động.");
+            throw new IllegalArgumentException(
+                    "Chỉ có thể nhận tiền dư vào mục tiêu đang hoạt động.");
 
         SurplusInfo surplusInfo = getPreviousMonthSurplusInfo();
         if (!surplusInfo.eligible())
@@ -182,9 +185,11 @@ public class SavingsGoalService {
 
         LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
         YearMonth previousMonth = YearMonth.from(today).minusMonths(1);
-        BudgetPeriod budget = budgetRepository.findByWorkspaceIdAndMonthAndYear(
-                workspaceContext.getCurrentWorkspaceId(), previousMonth.getMonthValue(), previousMonth.getYear())
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy ngân sách tháng trước."));
+        BudgetPeriod budget = budgetRepository
+                .findByWorkspaceIdAndMonthAndYear(workspaceContext.getCurrentWorkspaceId(),
+                        previousMonth.getMonthValue(), previousMonth.getYear())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Không tìm thấy ngân sách tháng trước."));
         BigDecimal transferAmount = surplusInfo.amount().min(goalRoom);
         BigDecimal leftToTransfer = transferAmount;
         Workspace workspace = goal.getWorkspace();
@@ -192,15 +197,18 @@ public class SavingsGoalService {
                 () -> piggyBankRepository.save(new PiggyBank(workspace, BigDecimal.ZERO)));
 
         for (Envelope envelope : envelopeRepository.findByBudgetPeriodId(budget.getId())) {
-            if (leftToTransfer.signum() == 0) break;
+            if (leftToTransfer.signum() == 0)
+                break;
             BigDecimal amount = envelope.getRemainingAmount().min(leftToTransfer);
-            if (amount.signum() <= 0) continue;
+            if (amount.signum() <= 0)
+                continue;
             envelope.setAllocatedAmount(envelope.getAllocatedAmount().subtract(amount));
             envelope.setRemainingAmount(envelope.getRemainingAmount().subtract(amount));
             budget.setTotalAllocated(budget.getTotalAllocated().subtract(amount));
             bank.setTotalBalance(bank.getTotalBalance().add(amount));
             entryRepository.save(new PiggyBankEntry(bank, amount, PiggyBankEntryType.SWEEP,
-                    envelope, goal, "Chuyển tiền dư tháng " + surplusInfo.monthLabel() + " vào mục tiêu: " + goal.getName()));
+                    envelope, goal, "Chuyển tiền dư tháng " + surplusInfo.monthLabel()
+                            + " vào mục tiêu: " + goal.getName()));
             leftToTransfer = leftToTransfer.subtract(amount);
         }
 
@@ -217,44 +225,85 @@ public class SavingsGoalService {
         monthCloseRepository.save(close);
 
         BigDecimal remainder = surplusInfo.amount().subtract(transferAmount);
-        if (remainder.signum() == 0) budget.setStatus(BudgetStatus.CLOSED);
+        if (remainder.signum() == 0)
+            budget.setStatus(BudgetStatus.CLOSED);
         return transferAmount;
     }
 
     /** Quét số dư phong bì không bị khóa vào heo đất sau khi kỳ đã kết thúc. */
     @Transactional
     public void closeExpiredPeriods() {
+
         LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+
+        // Duyệt mọi kỳ ngân sách trong database
         for (BudgetPeriod budget : budgetRepository.findAll()) {
+
+            // Muốn được xử lý thì:
+            // Đang ở trạng thái CONFIRMED.
+            // endDate trước hôm nay; kỳ kết thúc đúng hôm nay chưa được chốt.
+            // Chính sách tiền dư là SWEEP_TO_PIGGY.
+            // Chưa có bản ghi MonthClose cho kỳ này, nhằm tránh chốt lặp.
             if (budget.getStatus() != BudgetStatus.CONFIRMED || !budget.getEndDate().isBefore(today)
                     || budget.getRolloverPolicy() != RolloverPolicy.SWEEP_TO_PIGGY
-                    || monthCloseRepository.existsByBudgetPeriodId(budget.getId())) continue;
+                    || monthCloseRepository.existsByBudgetPeriodId(budget.getId()))
+                continue;
+
             List<Envelope> envelopes = envelopeRepository.findByBudgetPeriodId(budget.getId());
+
+            // Biến để cộng tổng tiền được gom
             BigDecimal swept = BigDecimal.ZERO;
+
             for (Envelope envelope : envelopes) {
+
                 BigDecimal amount = envelope.getRemainingAmount().max(BigDecimal.ZERO);
-                if (amount.signum() == 0) continue;
+
+                // signum() == 0 nghĩa là không có tiền để gom, nên bỏ qua phong
+                // bì đó.
+                if (amount.signum() == 0)
+                    continue;
+
+                // Ba dòng này loại phần tiền dư khỏi ngân sách chi tiêu
+                // Giảm số tiền đã phân bổ của phong bì đi amount
+                // Đặt số dư phong bì về 0
+                // Giảm tổng tiền đã phân bổ của cả kỳ đi đúng amount
                 envelope.setAllocatedAmount(envelope.getAllocatedAmount().subtract(amount));
                 envelope.setRemainingAmount(BigDecimal.ZERO);
                 budget.setTotalAllocated(budget.getTotalAllocated().subtract(amount));
-                transferToPiggyBank(budget.getWorkspace(), amount, null, envelope, PiggyBankEntryType.SWEEP,
+
+                transferToPiggyBank(budget.getWorkspace(), amount, null, envelope,
+                        PiggyBankEntryType.SWEEP,
                         "Tự động gom tiền dư cuối kỳ: " + budget.getName());
+
+                // Cộng số tiền vừa chuyển
                 swept = swept.add(amount);
             }
-            BigDecimal spent = envelopes.stream().map(Envelope::getSpentAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-            monthCloseRepository.save(new MonthClose(budget, budget.getWorkspace().getOwner(), spent, swept,
-                    "Tự động chuyển số dư phong bì chưa khóa vào Lợn đất tiết kiệm."));
+
+            // Ghi tổng kết và đóng kỳ
+            // Dòng này cộng spentAmount của tất cả phong bì trong kỳ để ra tổng
+            // đã chi, kể cả các phong bì không có tiền dư để gom.
+            BigDecimal spent = envelopes.stream().map(Envelope::getSpentAmount)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            // Lưu kỳ được chốt
+            monthCloseRepository
+                    .save(new MonthClose(budget, budget.getWorkspace().getOwner(), spent, swept,
+                            "Tự động chuyển số dư phong bì chưa khóa vào Lợn đất tiết kiệm."));
+
             budget.setStatus(BudgetStatus.CLOSED);
         }
     }
 
     private void requireAvailableFunds(BigDecimal amount) {
-        BigDecimal accountBalance = accountRepository.findByWorkspaceId(workspaceContext.getCurrentWorkspaceId())
-                .stream().map(Account::getBalance).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal alreadySaved = piggyBankRepository.findByWorkspaceId(workspaceContext.getCurrentWorkspaceId())
+        BigDecimal accountBalance = accountRepository
+                .findByWorkspaceId(workspaceContext.getCurrentWorkspaceId()).stream()
+                .map(Account::getBalance).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal alreadySaved = piggyBankRepository
+                .findByWorkspaceId(workspaceContext.getCurrentWorkspaceId())
                 .map(PiggyBank::getTotalBalance).orElse(BigDecimal.ZERO);
         if (amount.compareTo(accountBalance.subtract(alreadySaved).max(BigDecimal.ZERO)) > 0)
-            throw new IllegalArgumentException("Số dư tài khoản khả dụng không đủ để nạp khoản tiết kiệm này.");
+            throw new IllegalArgumentException(
+                    "Số dư tài khoản khả dụng không đủ để nạp khoản tiết kiệm này.");
     }
 
     private void requireWholeVnd(BigDecimal amount) {
@@ -284,9 +333,13 @@ public class SavingsGoalService {
         }
     }
 
+    // Tăng số dư heo đất của một workspace và ghi một dòng lịch sử giải thích
+    // khoản tăng đó
     private void transferToPiggyBank(Workspace workspace, BigDecimal amount, SavingsGoal goal,
             Envelope source, PiggyBankEntryType type, String note) {
 
+        // Code tìm heo đất theo ID của workspace. Nếu đã có, dùng heo đất đó.
+        // Nếu chưa có thì tạo
         PiggyBank bank = piggyBankRepository.findByWorkspaceId(workspace.getId()).orElseGet(
                 () -> piggyBankRepository.save(new PiggyBank(workspace, BigDecimal.ZERO)));
 
@@ -295,5 +348,10 @@ public class SavingsGoalService {
         entryRepository.save(new PiggyBankEntry(bank, amount, type, source, goal, note));
     }
 
-    public record SurplusInfo(boolean eligible, String monthLabel, BigDecimal amount, String message) { }
+    public record SurplusInfo(
+            boolean eligible,
+            String monthLabel,
+            BigDecimal amount,
+            String message) {
+    }
 }

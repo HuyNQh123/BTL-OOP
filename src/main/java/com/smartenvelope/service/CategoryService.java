@@ -3,10 +3,12 @@ package com.smartenvelope.service;
 import com.smartenvelope.dto.admin.AdminCategoryRequest;
 import com.smartenvelope.entity.Category;
 import com.smartenvelope.enums.CategoryType;
+import com.smartenvelope.enums.BudgetGroup;
 import com.smartenvelope.exception.ResourceNotFoundException;
 import com.smartenvelope.repository.CategoryRepository;
 import com.smartenvelope.repository.TransactionRepository;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,11 +24,21 @@ public class CategoryService {
 
     private final CategoryRepository categoryRepository;
     private final TransactionRepository transactionRepository;
+    private final CurrentUserService currentUserService;
 
+    @Autowired
     public CategoryService(CategoryRepository categoryRepository,
-                           TransactionRepository transactionRepository) {
+                           TransactionRepository transactionRepository, CurrentUserService currentUserService) {
         this.categoryRepository = categoryRepository;
         this.transactionRepository = transactionRepository;
+        this.currentUserService = currentUserService;
+    }
+
+    /** Kept for existing unit-test fixtures that exercise only system categories. */
+    public CategoryService(CategoryRepository categoryRepository, TransactionRepository transactionRepository) {
+        this.categoryRepository = categoryRepository;
+        this.transactionRepository = transactionRepository;
+        this.currentUserService = null;
     }
 
     /**
@@ -72,6 +84,7 @@ public class CategoryService {
         category.setColor(request.getColor() != null && !request.getColor().trim().isEmpty() ? request.getColor().trim() : "#0d6efd");
         category.setIsSystem(true);
         category.setIsActive(request.getIsActive() != null ? request.getIsActive() : true);
+        category.setBudgetGroup(request.getBudgetGroup() == null ? BudgetGroup.NEEDS : request.getBudgetGroup());
         category.setUser(null);
 
         return categoryRepository.save(category);
@@ -107,6 +120,7 @@ public class CategoryService {
         if (request.getIsActive() != null) {
             category.setIsActive(request.getIsActive());
         }
+        if (request.getBudgetGroup() != null) category.setBudgetGroup(request.getBudgetGroup());
 
         return categoryRepository.save(category);
     }
@@ -172,6 +186,33 @@ public class CategoryService {
     @Transactional(readOnly = true)
     public List<Category> getAvailableCategoriesForUserAndType(Long userId, CategoryType type) {
         return categoryRepository.findAllAvailableForUserAndType(userId, type);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Category> getPersonalCategories() {
+        return categoryRepository.findByUserId(currentUserService.getCurrentUserId());
+    }
+
+    @Transactional
+    public Category createPersonalCategory(String name, CategoryType type, BudgetGroup budgetGroup) {
+        if (name == null || name.isBlank() || name.trim().length() > 100 || type == null)
+            throw new IllegalArgumentException("Vui lòng nhập tên danh mục hợp lệ và chọn loại thu/chi.");
+        Long userId = currentUserService.getCurrentUserId();
+        String cleanName = name.trim();
+        if (categoryRepository.existsByUserIdAndNameIgnoreCaseAndType(userId, cleanName, type))
+            throw new IllegalArgumentException("Bạn đã có danh mục cùng tên và loại.");
+        Category category = new Category(cleanName, type, "bi-tag", "#607D8B",
+                currentUserService.getCurrentUser(), false);
+        category.setBudgetGroup(budgetGroup == null ? BudgetGroup.NEEDS : budgetGroup);
+        return categoryRepository.save(category);
+    }
+
+    @Transactional
+    public void deactivatePersonalCategory(Long id) {
+        Category category = categoryRepository.findById(id)
+                .filter(c -> c.getUser() != null && c.getUser().getId().equals(currentUserService.getCurrentUserId()))
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy danh mục cá nhân."));
+        category.setIsActive(false);
     }
 }
 

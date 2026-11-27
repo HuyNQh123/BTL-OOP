@@ -1,6 +1,7 @@
 package com.smartenvelope.entity;
 
 import com.smartenvelope.enums.CategoryType;
+import com.smartenvelope.enums.BudgetGroup;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -46,6 +47,10 @@ public class Category {
 
     @Column(name = "is_active", nullable = false)
     private Boolean isActive = true;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "budget_group", nullable = false, length = 20)
+    private BudgetGroup budgetGroup = BudgetGroup.NEEDS;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

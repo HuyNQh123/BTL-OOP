@@ -15,6 +15,7 @@
                 <ul class="nav flex-column">
                     <li th:replace="~{fragments/sidebar :: navItem('/dashboard', 'Tổng quan', 'bi-grid-1x2', ${activeMenu == 'dashboard'})}"></li>
                     <li th:replace="~{fragments/sidebar :: navItem('/accounts', 'Tài khoản', 'bi-credit-card-2-front', ${activeMenu == 'accounts'})}"></li>
+                    <li th:replace="~{fragments/sidebar :: navItem('/categories', 'Danh mục cá nhân', 'bi-tags', ${activeMenu == 'categories'})}"></li>
                     <li th:replace="~{fragments/sidebar :: navItem('/transactions', 'Giao dịch', 'bi-arrow-left-right', ${activeMenu == 'transactions'})}"></li>
                     <li th:replace="~{fragments/sidebar :: navItem('/envelopes', 'Phong bì', 'bi-envelope', ${activeMenu == 'envelopes'})}"></li>
                     <li th:replace="~{fragments/sidebar :: navItem('/budgets', 'Ngân sách', 'bi-pie-chart', ${activeMenu == 'budgets'})}"></li>

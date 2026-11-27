@@ -80,6 +80,8 @@ public class AlertService {
 
         List<BudgetPeriod> budgets = budgetRepository
                 .findByWorkspaceIdOrderByYearDescMonthDesc(workspaceId);
+        int userThreshold = settingsRepository.findByUserId(user.getId())
+                .map(UserFinanceSettings::getWarningThreshold).orElse(DEFAULT_WARNING_THRESHOLD);
 
         for (BudgetPeriod budget : budgets) {
 
@@ -92,7 +94,7 @@ public class AlertService {
 
             for (Envelope envelope : envelopeRepository.findByBudgetPeriodId(budget.getId())) {
 
-                NotificationType type = getAlertType(envelope);
+                NotificationType type = getAlertType(envelope, userThreshold);
 
                 if (type == null) {
 
@@ -106,20 +108,22 @@ public class AlertService {
                         envelope.getSpentAmount().toPlainString(),
                         envelope.getAllocatedAmount().toPlainString());
 
-                boolean alreadyCreated = existing.stream()
-                        .anyMatch(item -> item.getType() == type && item.getTitle().equals(title)
-                                && item.getMessage().equals(message) && item.getCreatedAt() != null
-                                && !item.getCreatedAt().isBefore(startOfDay));
+                String dedupeKey = "budget:" + user.getId() + ":" + workspaceId + ":" + envelope.getId()
+                        + ":" + type.name() + ":" + today;
+                boolean alreadyCreated = notificationRepository.existsByDedupeKey(dedupeKey)
+                        || existing.stream().anyMatch(item -> item.getType() == type && item.getTitle().equals(title)
+                                && item.getCreatedAt() != null && !item.getCreatedAt().isBefore(startOfDay)
+                                && item.getMessage().contains("Phong bì " + envelope.getName() + " "));
 
                 if (!alreadyCreated) {
 
                     Notification notification = new Notification(user, type, title, message,
                             "/budgets");
+                    notification.setDedupeKey(dedupeKey);
 
                     notification.setStatus(NotificationStatus.SENT);
 
                     Notification saved = notificationRepository.save(notification);
-                    existing.add(saved);
                     emailService.sendNotificationEmail(saved);
                 }
             }
@@ -216,7 +220,7 @@ public class AlertService {
         }
     }
 
-    private NotificationType getAlertType(Envelope envelope) {
+    private NotificationType getAlertType(Envelope envelope, int threshold) {
 
         BigDecimal allocated = envelope.getAllocatedAmount();
 
@@ -233,9 +237,6 @@ public class AlertService {
 
         BigDecimal percentUsed = spent.multiply(BigDecimal.valueOf(100)).divide(allocated, 2,
                 java.math.RoundingMode.DOWN);
-
-        int threshold = envelope.getWarningThreshold() == null ? DEFAULT_WARNING_THRESHOLD
-                : envelope.getWarningThreshold();
 
         return percentUsed.compareTo(BigDecimal.valueOf(threshold)) >= 0
                 ? NotificationType.NEAR_LIMIT

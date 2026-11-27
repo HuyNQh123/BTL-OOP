@@ -12,6 +12,8 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import com.smartenvelope.service.LoginAttemptService;
 
 /**
  * Cấu hình bảo mật Spring Security cho hệ thống SmartEnvelope.
@@ -51,9 +53,10 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, LoginAttemptService loginAttempts) throws Exception {
         http
             .authenticationProvider(authenticationProvider())
+            .addFilterBefore(new LoginRateLimitFilter(loginAttempts), UsernamePasswordAuthenticationFilter.class)
             // 1. Phân quyền truy cập các đường dẫn
             .authorizeHttpRequests(auth -> auth
                 // Tài nguyên tĩnh và trang công khai
@@ -70,6 +73,7 @@ public class SecurityConfig {
                     "/login", 
                     "/register", 
                     "/register/**",
+                    "/password/**",
                     "/auth/**", 
                     "/error/**"
                 ).permitAll()
@@ -85,7 +89,10 @@ public class SecurityConfig {
                 .usernameParameter("email")
                 .passwordParameter("password")
                 .successHandler(notificationEmailSuccessHandler)
-                .failureUrl("/login?error=true")
+                .failureHandler((request, response, exception) -> {
+                    loginAttempts.failed(request.getRemoteAddr());
+                    response.sendRedirect("/login?error=true");
+                })
                 .permitAll()
             )
             // 3. Đăng xuất bằng POST để Spring Security kiểm tra CSRF như các form khác.

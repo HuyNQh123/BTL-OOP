@@ -39,6 +39,7 @@
                         <div class="progress-bar" th:style="|width: ${goal.progressPercent}%|"></div>
                     </div>
                     <p class="mb-1"><span th:text="${#numbers.formatDecimal(goal.currentAmount, 0, 'COMMA', 0, 'POINT')}"></span> / <span th:text="${#numbers.formatDecimal(goal.targetAmount, 0, 'COMMA', 0, 'POINT')}"></span> ₫</p>
+                    <p class="small text-muted">Heo đất dành riêng trên sổ; số dư tài khoản thực tế không thay đổi khi nạp/rút.</p>
                     <p class="small text-muted" th:if="${goal.targetDate != null}" th:text="'Hạn dự kiến: ' + ${#temporals.format(goal.targetDate, 'dd/MM/yyyy')}"></p>
                     <form th:if="${goal.status.name() == 'ACTIVE'}" th:action="@{/savings/{id}/deposit(id=${goal.id})}" method="post" class="mt-auto">
                         <label class="form-label" th:for="|manual-amount-${goal.id}|">Nạp thủ công</label>
@@ -46,7 +47,17 @@
                             <input type="number" th:id="|manual-amount-${goal.id}|" name="amount" min="1" step="1" class="form-control" placeholder="Số tiền nạp (₫)" required>
                             <button class="btn btn-outline-primary" type="submit">Nạp tiền</button>
                         </div>
-                        <div class="form-text">Không cần chọn phong bì nguồn.</div>
+                        <label class="form-label mt-2" th:for="|source-envelope-${goal.id}|">Phong bì nguồn</label>
+                        <select class="form-select" name="sourceEnvelopeId" th:id="|source-envelope-${goal.id}|" required>
+                            <option value="">Chọn phong bì để trích tiền</option>
+                            <option th:each="source : ${depositSources}" th:value="${source.id}"
+                                    th:text="${source.name} + ' — còn ' + ${#numbers.formatDecimal(source.remainingAmount, 0, 'COMMA', 0, 'POINT')} + ' ₫'"></option>
+                        </select>
+                        <div class="form-text" th:if="${#lists.isEmpty(depositSources)}">Cần có phong bì trong kỳ đã xác nhận và còn số dư để nạp.</div>
+                    </form>
+                    <form th:if="${goal.currentAmount.signum() > 0}" th:action="@{/savings/{id}/withdraw(id=${goal.id})}" method="post" class="mt-2" onsubmit="return confirm('Rút tiền và giải phóng khoản đã dành riêng?')">
+                        <label class="form-label" th:for="|withdraw-amount-${goal.id}|">Rút khỏi mục tiêu</label>
+                        <div class="input-group"><input type="number" th:id="|withdraw-amount-${goal.id}|" name="amount" min="1" step="1" th:max="${goal.currentAmount}" class="form-control" required><button class="btn btn-outline-secondary" type="submit">Rút tiền</button></div>
                     </form>
                     <form th:if="${goal.status.name() == 'ACTIVE' and surplusInfo.eligible}"
                           th:action="@{/savings/{id}/sweep-surplus(id=${goal.id})}" method="post" class="mt-3"

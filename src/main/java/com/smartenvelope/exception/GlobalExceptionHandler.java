@@ -54,7 +54,7 @@ public class GlobalExceptionHandler {
     public String handleGlobalException(Exception ex, Model model) {
         log.error("Unhandled exception caught by GlobalExceptionHandler [{}]: {}",
                 ex.getClass().getName(), ex.getMessage(), ex);
-        model.addAttribute("errorMessage", ex.getMessage() != null ? ex.getMessage() : ex.getClass().getSimpleName());
+        model.addAttribute("errorMessage", "Đã xảy ra lỗi khi xử lý yêu cầu. Vui lòng thử lại hoặc liên hệ quản trị viên.");
         return "error/500";
     }
 }

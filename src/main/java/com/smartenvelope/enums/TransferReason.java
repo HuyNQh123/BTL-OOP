@@ -8,6 +8,7 @@ package com.smartenvelope.enums;
  */
 public enum TransferReason {
     COVER_EXPENSE,
-    REPLAN
+    REPLAN,
+    CARRY_FORWARD
 }
 

@@ -16,4 +16,6 @@ public interface EnvelopeTransferRepository extends JpaRepository<EnvelopeTransf
     List<EnvelopeTransfer> findByFromEnvelopeId(Long fromEnvelopeId);
 
     List<EnvelopeTransfer> findByToEnvelopeId(Long toEnvelopeId);
+
+    List<EnvelopeTransfer> findByTransactionId(Long transactionId);
 }

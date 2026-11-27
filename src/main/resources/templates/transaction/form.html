@@ -1,19 +1,19 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/resources :: head('Giao dịch mới')}"></head>
+<head th:replace="~{fragments/resources :: head(${formTitle ?: 'Giao dịch mới'})}"></head>
 <body>
 <div class="d-flex">
     <div th:replace="~{fragments/sidebar :: sidebar('transactions')}"></div>
     <main class="flex-grow-1 p-4">
-        <h2>Ghi Nhận Giao Dịch</h2>
+        <h2 th:text="${formTitle ?: 'Ghi Nhận Giao Dịch'}">Ghi Nhận Giao Dịch</h2>
         <div class="transaction-entry-grid mt-3">
         <div class="card shadow-sm border-0 p-4 transaction-form-card">
             <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
             <div class="alert alert-warning" th:if="${#lists.isEmpty(accounts)}">Hãy tạo tài khoản trước khi ghi giao dịch.</div>
             <div id="budgetConfirmationHint" class="alert alert-info d-none">Kỳ ngân sách của ngày giao dịch chưa được xác nhận. Bạn có thể ghi nhận thu nhập; để ghi khoản chi, hãy <a th:href="@{/budgets}">phân bổ và xác nhận ngân sách</a> trước.</div>
-            <form th:action="@{/transactions}" th:object="${transactionRequest}" method="post" th:if="${!#lists.isEmpty(accounts)}">
+            <form th:action="${editing} ? @{/transactions/{id}/edit(id=${transactionId})} : @{/transactions}" th:object="${transactionRequest}" method="post" th:if="${!#lists.isEmpty(accounts)}">
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                <section class="border rounded p-3 mb-4 bg-light" aria-label="Nhập giao dịch bằng AI">
+                <section th:if="${editing != true}" class="border rounded p-3 mb-4 bg-light" aria-label="Nhập giao dịch bằng AI">
                     <h5 class="mb-2">Nhập nhanh với AI</h5>
                     <label class="form-label" for="aiPrompt">Mô tả giao dịch bằng một câu</label>
                     <div class="input-group mb-2"><input id="aiPrompt" class="form-control" maxlength="1000" placeholder="Ví dụ: Sáng nay ăn phở 65k"><button id="aiParseButton" type="button" class="btn btn-outline-primary">Phân tích</button></div>

@@ -23,4 +23,6 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 
     boolean existsByUserIdAndTypeAndCreatedAtBetween(Long userId, NotificationType type,
             LocalDateTime start, LocalDateTime end);
+
+    boolean existsByDedupeKey(String dedupeKey);
 }

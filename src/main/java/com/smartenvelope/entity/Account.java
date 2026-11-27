@@ -48,6 +48,9 @@ public class Account {
     @Column(name = "bank_name", length = 100)
     private String bankName;
 
+    @Column(name = "is_active", nullable = false)
+    private Boolean active = true;
+
     @Version
     @Column(name = "version", nullable = false)
     private Integer version = 0;

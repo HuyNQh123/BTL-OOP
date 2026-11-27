@@ -35,6 +35,8 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
 
     List<Category> findByUserId(Long userId);
 
+    boolean existsByUserIdAndNameIgnoreCaseAndType(Long userId, String name, CategoryType type);
+
     List<Category> findByType(CategoryType type);
 
     @Query("SELECT c FROM Category c WHERE c.isSystem = true OR c.user.id = :userId")

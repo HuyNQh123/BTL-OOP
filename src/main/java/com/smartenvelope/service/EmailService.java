@@ -59,6 +59,11 @@ public class EmailService {
         return send(toEmail, "Mã xác minh email SmartEnvelope", body);
     }
 
+    public boolean sendPasswordResetCode(String toEmail, String code) {
+        return send(toEmail, "Mã đặt lại mật khẩu SmartEnvelope",
+                "Mã đặt lại mật khẩu của bạn là: " + code + "\nMã có hiệu lực trong 10 phút. Nếu bạn không yêu cầu mã này, hãy bỏ qua email.");
+    }
+
     public void sendWorkspaceInvitationEmail(String toEmail, String workspaceName,
             String inviterName, String inviteUrl) {
         String subject = "Lời mời tham gia Quỹ tài chính " + workspaceName;

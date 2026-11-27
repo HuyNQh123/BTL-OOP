@@ -112,6 +112,8 @@ src/main/resources/
 - [Database và migration](docs/DATABASE.md)
 - [Quy ước giao diện](docs/UI_GUIDE.md)
 - [Quy trình Git nhóm](docs/GIT_WORKFLOW.md)
+- [Vận hành, bảo mật và sao lưu](docs/OPERATIONS.md)
+- [Hướng dẫn kiểm thử thủ công toàn bộ tính năng](docs/TEST_GUIDE.md)
 
 ## Xử lý lỗi thường gặp
 

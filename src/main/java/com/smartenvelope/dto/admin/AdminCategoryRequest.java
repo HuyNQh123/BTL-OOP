@@ -1,6 +1,7 @@
 package com.smartenvelope.dto.admin;
 
 import com.smartenvelope.enums.CategoryType;
+import com.smartenvelope.enums.BudgetGroup;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -31,6 +32,14 @@ public class AdminCategoryRequest {
     private String color = "#0d6efd";
 
     private Boolean isActive = true;
+
+    private BudgetGroup budgetGroup = BudgetGroup.NEEDS;
+
+    public AdminCategoryRequest(String name, CategoryType type, String icon, String color, Boolean isActive,
+            BudgetGroup budgetGroup) {
+        this(name, type, icon, color, isActive);
+        this.budgetGroup = budgetGroup == null ? BudgetGroup.NEEDS : budgetGroup;
+    }
 
     public AdminCategoryRequest(String name, CategoryType type, String icon, String color, Boolean isActive) {
         this.name = name;

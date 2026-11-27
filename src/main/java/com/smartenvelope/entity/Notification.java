@@ -44,6 +44,9 @@ public class Notification {
     @Column(name = "action_url", length = 255)
     private String actionUrl;
 
+    @Column(name = "dedupe_key", length = 180, unique = true)
+    private String dedupeKey;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

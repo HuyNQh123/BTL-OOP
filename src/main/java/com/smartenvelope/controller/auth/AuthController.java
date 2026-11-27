@@ -3,6 +3,7 @@ package com.smartenvelope.controller.auth;
 import com.smartenvelope.dto.auth.RegisterRequest;
 import com.smartenvelope.service.AuthService;
 import com.smartenvelope.service.RegistrationEmailVerificationService;
+import com.smartenvelope.service.PasswordResetService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -28,10 +29,38 @@ public class AuthController {
 
     private final AuthService authService;
     private final RegistrationEmailVerificationService emailVerificationService;
+    private final PasswordResetService passwordResetService;
 
-    public AuthController(AuthService authService, RegistrationEmailVerificationService emailVerificationService) {
+    public AuthController(AuthService authService, RegistrationEmailVerificationService emailVerificationService,
+                          PasswordResetService passwordResetService) {
         this.authService = authService;
         this.emailVerificationService = emailVerificationService;
+        this.passwordResetService = passwordResetService;
+    }
+
+    @GetMapping("/password/forgot")
+    public String forgotPassword() { return "auth/password-reset"; }
+
+    @PostMapping("/password/forgot")
+    public String sendPasswordResetCode(@RequestParam String email, HttpSession session, RedirectAttributes redirect) {
+        try {
+            passwordResetService.requestCode(email, session);
+            redirect.addFlashAttribute("successMessage", "Nếu email có tài khoản và SMTP hoạt động, mã sẽ được gửi trong ít phút.");
+        } catch (IllegalArgumentException ex) { redirect.addFlashAttribute("errorMessage", ex.getMessage()); }
+        return "redirect:/password/forgot";
+    }
+
+    @PostMapping("/password/reset")
+    public String resetPassword(@RequestParam String email, @RequestParam String code,
+            @RequestParam String newPassword, HttpSession session, RedirectAttributes redirect) {
+        try {
+            if (passwordResetService.reset(email, code, newPassword, session)) {
+                redirect.addFlashAttribute("successMessage", "Mật khẩu đã được đặt lại. Hãy đăng nhập bằng mật khẩu mới.");
+                return "redirect:/login";
+            }
+            redirect.addFlashAttribute("errorMessage", "Mã xác minh không đúng, đã hết hạn hoặc email không khớp.");
+        } catch (IllegalArgumentException ex) { redirect.addFlashAttribute("errorMessage", ex.getMessage()); }
+        return "redirect:/password/forgot";
     }
 
     /**

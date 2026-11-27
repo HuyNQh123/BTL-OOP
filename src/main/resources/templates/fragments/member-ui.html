@@ -77,6 +77,15 @@
             </div>
         </fieldset>
         <div class="mb-3">
+            <label for="budgetGroup" class="form-label">Nhóm cho gợi ý 50/30/20</label>
+            <select id="budgetGroup" th:field="*{budgetGroup}" class="form-select">
+                <option value="NEEDS">Nhu cầu thiết yếu</option>
+                <option value="WANTS">Mong muốn</option>
+                <option value="SAVINGS">Tiết kiệm</option>
+            </select>
+            <div class="form-text">Chỉ áp dụng cho danh mục chi tiêu.</div>
+        </div>
+        <div class="mb-3">
             <label for="icon" class="form-label">
                 Biểu tượng
             </label>

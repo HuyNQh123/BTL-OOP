@@ -99,7 +99,8 @@ public class AdminCategoryController {
                     category.getType(),
                     category.getIcon(),
                     category.getColor(),
-                    category.getIsActive()
+                    category.getIsActive(),
+                    category.getBudgetGroup()
             );
             model.addAttribute("categoryRequest", request);
         }

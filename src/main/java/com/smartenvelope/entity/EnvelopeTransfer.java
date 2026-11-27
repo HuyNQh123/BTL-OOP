@@ -51,6 +51,10 @@ public class EnvelopeTransfer {
     @JoinColumn(name = "transferred_by", nullable = false)
     private User transferredBy;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "transaction_id")
+    private Transaction transaction;
+
     @Column(name = "transferred_at", nullable = false, updatable = false)
     private LocalDateTime transferredAt;
 

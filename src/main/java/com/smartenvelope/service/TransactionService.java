@@ -14,6 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 @Service
 @RequiredArgsConstructor
@@ -28,14 +30,36 @@ public class TransactionService {
     private final WorkspaceContextService workspaceContext;
     private final CurrentUserService currentUserService;
     private final UserFinanceSettingsRepository settingsRepository;
+    private final TransactionAuditRepository auditRepository;
 
     public List<TransactionResponse> getCurrentWorkspaceTransactions() {
         return transactionRepository.findRecentTransactions(workspaceContext.getCurrentWorkspaceId())
                 .stream().map(TransactionResponse::new).toList();
     }
 
+    public Page<TransactionResponse> searchTransactions(LocalDate startDate, LocalDate endDate,
+            TransactionType type, Long accountId, TransactionStatus status, String keyword, Pageable pageable) {
+        if (startDate != null && endDate != null && startDate.isAfter(endDate))
+            throw new IllegalArgumentException("Ngày bắt đầu không được sau ngày kết thúc.");
+        Long workspaceId = workspaceContext.getCurrentWorkspaceId();
+        if (accountId != null && accountRepository.findById(accountId)
+                .filter(a -> a.getWorkspace().getId().equals(workspaceId)).isEmpty())
+            throw new ResourceNotFoundException("Không tìm thấy tài khoản trong quỹ hiện tại.");
+        String cleanKeyword = keyword == null || keyword.isBlank() ? null : keyword.trim();
+        return transactionRepository.search(workspaceId, startDate, endDate, type, accountId, status,
+                cleanKeyword, pageable).map(TransactionResponse::new);
+    }
+
+    public TransactionRequest getTransactionRequestForEdit(Long id) {
+        Transaction tx = getEditableTransaction(id);
+        return new TransactionRequest(tx.getType(), tx.getAmount(), tx.getAccount().getId(),
+                tx.getEnvelope() == null ? null : tx.getEnvelope().getId(), null,
+                tx.getCategory().getId(), tx.getTransactionDate(), tx.getNote());
+    }
+
     public List<Account> getCurrentWorkspaceAccounts() {
-        return accountRepository.findByWorkspaceId(workspaceContext.getCurrentWorkspaceId());
+        return accountRepository.findByWorkspaceId(workspaceContext.getCurrentWorkspaceId()).stream()
+                .filter(a -> Boolean.TRUE.equals(a.getActive())).toList();
     }
 
     public List<Envelope> getCurrentWorkspaceEnvelopes() {
@@ -66,12 +90,15 @@ public class TransactionService {
         if (amount.stripTrailingZeros().scale() > 0) throw new IllegalArgumentException("Số tiền phải là số nguyên đồng Việt Nam.");
         Account account = accountRepository.findById(request.accountId()).filter(a -> a.getWorkspace().getId().equals(workspaceId))
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản trong quỹ hiện tại."));
+        if (!Boolean.TRUE.equals(account.getActive())) throw new IllegalArgumentException("Tài khoản đã lưu trữ, không thể ghi giao dịch mới.");
+        if (account.getType() == AccountType.CREDIT) throw new IllegalArgumentException("Tài khoản tín dụng chưa được hỗ trợ.");
         CategoryType expectedType = request.type() == TransactionType.INCOME ? CategoryType.INCOME : CategoryType.EXPENSE;
         Category category = categoryRepository.findById(request.categoryId())
                 .filter(c -> c.getType() == expectedType && Boolean.TRUE.equals(c.getIsActive()))
                 .filter(c -> Boolean.TRUE.equals(c.getIsSystem()) || (c.getUser() != null && c.getUser().getId().equals(currentUserService.getCurrentUserId())))
                 .orElseThrow(() -> new ResourceNotFoundException("Danh mục không hợp lệ."));
         Envelope envelope = null;
+        EnvelopeTransfer coverTransfer = null;
         if (request.type() == TransactionType.INCOME) {
             account.setBalance(account.getBalance().add(amount));
             var period = budgetRepository.findByWorkspaceIdAndMonthAndYear(workspaceId,
@@ -126,8 +153,8 @@ public class TransactionService {
                     source.setRemainingAmount(source.getRemainingAmount().subtract(shortfall));
                     selectedEnvelope.setAllocatedAmount(selectedEnvelope.getAllocatedAmount().add(shortfall));
                     selectedEnvelope.setRemainingAmount(selectedEnvelope.getRemainingAmount().add(shortfall));
-                    transferRepository.save(new EnvelopeTransfer(selectedEnvelope.getBudgetPeriod(), source, selectedEnvelope, shortfall,
-                            TransferReason.COVER_EXPENSE, "Bù ngân sách cho khoản chi", currentUserService.getCurrentUser()));
+                    coverTransfer = new EnvelopeTransfer(selectedEnvelope.getBudgetPeriod(), source, selectedEnvelope, shortfall,
+                            TransferReason.COVER_EXPENSE, "Bù ngân sách cho khoản chi", currentUserService.getCurrentUser());
                 }
             } else {
                 throw new IllegalArgumentException("Danh mục này cần có phong bì trong kỳ. Nếu chưa có, hãy chọn Mục khác và chọn phong bì bù.");
@@ -138,7 +165,96 @@ public class TransactionService {
         }
         Transaction tx = new Transaction(workspaceContext.getCurrentWorkspace(), account, envelope, category,
                 currentUserService.getCurrentUser(), amount, request.type(), request.transactionDate(), request.note());
-        return transactionRepository.save(tx);
+        Transaction saved = transactionRepository.save(tx);
+        if (coverTransfer != null) {
+            coverTransfer.setTransaction(saved);
+            transferRepository.save(coverTransfer);
+        }
+        auditRepository.save(new TransactionAudit(saved, "CREATE", null, auditValues(saved), currentUserService.getCurrentUser()));
+        return saved;
+    }
+
+    /** Replaces a completed transaction by recording an adjustment and a new ledger entry. */
+    @Transactional
+    public Transaction replaceTransaction(Long id, TransactionRequest request) {
+        Transaction old = getEditableTransaction(id);
+        reverseTransaction(old);
+        old.setStatus(TransactionStatus.ADJUSTED);
+        auditRepository.save(new TransactionAudit(old, "ADJUST", auditValues(old),
+                "Replaced by a new transaction", currentUserService.getCurrentUser()));
+        return createTransaction(request);
+    }
+
+    /** Cancels a completed transaction without deleting its financial history. */
+    @Transactional
+    public void cancelTransaction(Long id) {
+        Transaction tx = getEditableTransaction(id);
+        reverseTransaction(tx);
+        tx.setStatus(TransactionStatus.CANCELLED);
+        auditRepository.save(new TransactionAudit(tx, "CANCEL", auditValues(tx), null,
+                currentUserService.getCurrentUser()));
+    }
+
+    private Transaction getEditableTransaction(Long id) {
+        requireWriterRole();
+        Long workspaceId = workspaceContext.getCurrentWorkspaceId();
+        Transaction tx = transactionRepository.findById(id)
+                .filter(item -> item.getWorkspace().getId().equals(workspaceId))
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy giao dịch."));
+        if (tx.getStatus() != TransactionStatus.COMPLETED)
+            throw new IllegalArgumentException("Chỉ giao dịch đang hoàn tất mới có thể sửa hoặc hủy.");
+        if (tx.getType() == TransactionType.EXPENSE && tx.getEnvelope() != null
+                && tx.getEnvelope().getBudgetPeriod().getStatus() == BudgetStatus.CLOSED)
+            throw new IllegalArgumentException("Kỳ ngân sách đã chốt. Hãy ghi bút toán điều chỉnh ở kỳ hiện tại.");
+        if (tx.getType() == TransactionType.EXPENSE && tx.getEnvelope() != null
+                && transferRepository.findByToEnvelopeId(tx.getEnvelope().getId()).stream()
+                        .anyMatch(t -> t.getTransaction() == null && t.getReason() == TransferReason.COVER_EXPENSE))
+            throw new IllegalArgumentException("Giao dịch thuộc dữ liệu điều chuyển cũ chưa liên kết được tự động. Không thể hoàn tác an toàn; hãy tạo bút toán điều chỉnh.");
+        if (tx.getType() == TransactionType.INCOME) {
+            budgetRepository.findByWorkspaceIdAndMonthAndYear(workspaceId,
+                    tx.getTransactionDate().getMonthValue(), tx.getTransactionDate().getYear())
+                    .filter(b -> b.getStatus() == BudgetStatus.CLOSED)
+                    .ifPresent(b -> { throw new IllegalArgumentException("Kỳ ngân sách đã chốt. Hãy ghi bút toán điều chỉnh ở kỳ hiện tại."); });
+        }
+        return tx;
+    }
+
+    private void reverseTransaction(Transaction tx) {
+        BigDecimal amount = tx.getAmount();
+        Account account = tx.getAccount();
+        if (tx.getType() == TransactionType.INCOME) {
+            account.setBalance(account.getBalance().subtract(amount));
+            budgetRepository.findByWorkspaceIdAndMonthAndYear(tx.getWorkspace().getId(),
+                    tx.getTransactionDate().getMonthValue(), tx.getTransactionDate().getYear()).ifPresent(budget -> {
+                budget.setTotalIncome(budget.getTotalIncome().subtract(amount).max(BigDecimal.ZERO));
+                budget.setStatus(BudgetStatus.DRAFT);
+            });
+            return;
+        }
+        account.setBalance(account.getBalance().add(amount));
+        Envelope spentEnvelope = tx.getEnvelope();
+        if (spentEnvelope != null) {
+            spentEnvelope.setSpentAmount(spentEnvelope.getSpentAmount().subtract(amount).max(BigDecimal.ZERO));
+            spentEnvelope.setRemainingAmount(spentEnvelope.getRemainingAmount().add(amount));
+        }
+        for (EnvelopeTransfer transfer : transferRepository.findByTransactionId(tx.getId())) {
+            Envelope source = transfer.getFromEnvelope();
+            Envelope target = transfer.getToEnvelope();
+            source.setAllocatedAmount(source.getAllocatedAmount().add(transfer.getAmount()));
+            source.setRemainingAmount(source.getRemainingAmount().add(transfer.getAmount()));
+            target.setAllocatedAmount(target.getAllocatedAmount().subtract(transfer.getAmount()).max(BigDecimal.ZERO));
+            target.setRemainingAmount(target.getRemainingAmount().subtract(transfer.getAmount()).max(BigDecimal.ZERO));
+            transfer.getBudgetPeriod().setTotalAllocated(
+                    transfer.getBudgetPeriod().getTotalAllocated().subtract(transfer.getAmount()).max(BigDecimal.ZERO));
+            transferRepository.delete(transfer);
+        }
+    }
+
+    private String auditValues(Transaction tx) {
+        return "type=" + tx.getType() + ";amount=" + tx.getAmount() + ";account=" + tx.getAccount().getId()
+                + ";category=" + tx.getCategory().getId() + ";date=" + tx.getTransactionDate()
+                + ";envelope=" + (tx.getEnvelope() == null ? "" : tx.getEnvelope().getId())
+                + ";note=" + (tx.getNote() == null ? "" : tx.getNote());
     }
 
     public BigDecimal getHourlyWageForCurrentUser() {

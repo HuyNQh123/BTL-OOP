@@ -36,6 +36,7 @@ public class SavingsGoalService {
     private final CurrentUserService currentUserService;
     private final UserFinanceSettingsRepository settingsRepository;
     private final MonthCloseRepository monthCloseRepository;
+    private final EnvelopeTransferRepository transferRepository;
 
     public List<SavingsGoalResponse> getGoals() {
 
@@ -47,6 +48,16 @@ public class SavingsGoalService {
 
         return piggyBankRepository.findByWorkspaceId(workspaceContext.getCurrentWorkspaceId())
                 .map(PiggyBank::getTotalBalance).orElse(BigDecimal.ZERO);
+    }
+
+    public List<Envelope> getDepositSources() {
+        Long workspaceId = workspaceContext.getCurrentWorkspaceId();
+        return budgetRepository.findByWorkspaceIdOrderByYearDescMonthDesc(workspaceId).stream()
+                .filter(budget -> budget.getStatus() == BudgetStatus.CONFIRMED)
+                .flatMap(budget -> envelopeRepository.findByBudgetPeriodId(budget.getId()).stream())
+                .filter(envelope -> !Boolean.TRUE.equals(envelope.getFixedEnvelope()))
+                .filter(envelope -> envelope.getRemainingAmount().signum() > 0)
+                .toList();
     }
 
     public SurplusInfo getPreviousMonthSurplusInfo() {
@@ -75,6 +86,7 @@ public class SavingsGoalService {
         }
 
         BigDecimal remaining = envelopeRepository.findByBudgetPeriodId(budget.getId()).stream()
+                .filter(envelope -> !Boolean.TRUE.equals(envelope.getFixedEnvelope()))
                 .map(Envelope::getRemainingAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
         if (remaining.signum() <= 0) {
             return new SurplusInfo(false, monthLabel, BigDecimal.ZERO,
@@ -130,7 +142,7 @@ public class SavingsGoalService {
     }
 
     @Transactional
-    public void deposit(Long goalId, BigDecimal amount) {
+    public void deposit(Long goalId, BigDecimal amount, Long sourceEnvelopeId) {
 
         requireEditorRole();
 
@@ -147,7 +159,18 @@ public class SavingsGoalService {
             throw new IllegalArgumentException("Chỉ có thể nạp vào mục tiêu đang hoạt động.");
         }
 
-        requireAvailableFunds(amount);
+        if (sourceEnvelopeId == null)
+            throw new IllegalArgumentException("Hãy chọn phong bì nguồn cho khoản nạp.");
+
+        Long workspaceId = workspaceContext.getCurrentWorkspaceId();
+        Envelope source = envelopeRepository.findById(sourceEnvelopeId)
+                .filter(envelope -> envelope.getBudgetPeriod().getWorkspace().getId().equals(workspaceId))
+                .filter(envelope -> envelope.getBudgetPeriod().getStatus() == BudgetStatus.CONFIRMED)
+                .orElseThrow(() -> new IllegalArgumentException("Phong bì nguồn không hợp lệ hoặc kỳ đã đóng."));
+        if (Boolean.TRUE.equals(source.getFixedEnvelope()))
+            throw new IllegalArgumentException("Phong bì cố định được bảo vệ, không thể trích tiền nạp vào heo đất.");
+        if (source.getRemainingAmount().compareTo(amount) < 0)
+            throw new IllegalArgumentException("Phong bì nguồn không đủ số dư để nạp.");
 
         BigDecimal newAmount = goal.getCurrentAmount().add(amount);
 
@@ -164,8 +187,32 @@ public class SavingsGoalService {
             goal.setStatus(SavingsGoalStatus.COMPLETED);
         }
 
-        transferToPiggyBank(goal.getWorkspace(), amount, goal, null,
-                PiggyBankEntryType.MANUAL_DEPOSIT, "Nạp thủ công cho mục tiêu: " + goal.getName());
+        source.setAllocatedAmount(source.getAllocatedAmount().subtract(amount));
+        source.setRemainingAmount(source.getRemainingAmount().subtract(amount));
+        BudgetPeriod sourceBudget = source.getBudgetPeriod();
+        sourceBudget.setTotalAllocated(sourceBudget.getTotalAllocated().subtract(amount));
+        sourceBudget.setTotalIncome(sourceBudget.getTotalIncome().subtract(amount));
+
+        transferToPiggyBank(goal.getWorkspace(), amount, goal, source,
+                PiggyBankEntryType.MANUAL_DEPOSIT,
+                "Nạp từ phong bì " + source.getName() + " cho mục tiêu: " + goal.getName());
+    }
+
+    @Transactional
+    public void withdraw(Long goalId, BigDecimal amount) {
+        requireEditorRole();
+        SavingsGoal goal = getGoalInCurrentWorkspace(goalId);
+        if (amount == null || amount.signum() <= 0) throw new IllegalArgumentException("Số tiền rút phải lớn hơn 0.");
+        requireWholeVnd(amount);
+        if (goal.getCurrentAmount().compareTo(amount) < 0) throw new IllegalArgumentException("Mục tiêu không đủ số dư để rút.");
+        PiggyBank bank = piggyBankRepository.findByWorkspaceId(goal.getWorkspace().getId())
+                .orElseThrow(() -> new IllegalArgumentException("Heo đất chưa có số dư."));
+        if (bank.getTotalBalance().compareTo(amount) < 0) throw new IllegalArgumentException("Số dư heo đất không đủ để rút.");
+        bank.setTotalBalance(bank.getTotalBalance().subtract(amount));
+        goal.setCurrentAmount(goal.getCurrentAmount().subtract(amount));
+        if (goal.getStatus() == SavingsGoalStatus.COMPLETED) goal.setStatus(SavingsGoalStatus.ACTIVE);
+        entryRepository.save(new PiggyBankEntry(bank, amount, PiggyBankEntryType.WITHDRAW, null, goal,
+                "Rút tiền khỏi mục tiêu: " + goal.getName()));
     }
 
     @Transactional
@@ -199,6 +246,7 @@ public class SavingsGoalService {
         for (Envelope envelope : envelopeRepository.findByBudgetPeriodId(budget.getId())) {
             if (leftToTransfer.signum() == 0)
                 break;
+            if (Boolean.TRUE.equals(envelope.getFixedEnvelope())) continue;
             BigDecimal amount = envelope.getRemainingAmount().min(leftToTransfer);
             if (amount.signum() <= 0)
                 continue;
@@ -216,17 +264,17 @@ public class SavingsGoalService {
         if (goal.getCurrentAmount().compareTo(goal.getTargetAmount()) >= 0)
             goal.setStatus(SavingsGoalStatus.COMPLETED);
 
-        BigDecimal spent = envelopeRepository.findByBudgetPeriodId(budget.getId()).stream()
-                .map(Envelope::getSpentAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-        MonthClose close = monthCloseRepository.findByBudgetPeriodId(budget.getId())
-                .orElseGet(() -> new MonthClose(budget, currentUserService.getCurrentUser(), spent,
-                        BigDecimal.ZERO, "Chuyển tiền dư vào mục tiêu tiết kiệm."));
-        close.setTotalSaved(close.getTotalSaved().add(transferAmount));
-        monthCloseRepository.save(close);
-
         BigDecimal remainder = surplusInfo.amount().subtract(transferAmount);
-        if (remainder.signum() == 0)
+        if (remainder.signum() == 0) {
+            BigDecimal spent = envelopeRepository.findByBudgetPeriodId(budget.getId()).stream()
+                    .map(Envelope::getSpentAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+            MonthClose close = monthCloseRepository.findByBudgetPeriodId(budget.getId())
+                    .orElseGet(() -> new MonthClose(budget, currentUserService.getCurrentUser(), spent,
+                            BigDecimal.ZERO, "Chuyển toàn bộ tiền dư khả dụng vào mục tiêu tiết kiệm."));
+            close.setTotalSaved(close.getTotalSaved().add(transferAmount));
+            monthCloseRepository.save(close);
             budget.setStatus(BudgetStatus.CLOSED);
+        }
         return transferAmount;
     }
 
@@ -245,7 +293,6 @@ public class SavingsGoalService {
             // Chính sách tiền dư là SWEEP_TO_PIGGY.
             // Chưa có bản ghi MonthClose cho kỳ này, nhằm tránh chốt lặp.
             if (budget.getStatus() != BudgetStatus.CONFIRMED || !budget.getEndDate().isBefore(today)
-                    || budget.getRolloverPolicy() != RolloverPolicy.SWEEP_TO_PIGGY
                     || monthCloseRepository.existsByBudgetPeriodId(budget.getId()))
                 continue;
 
@@ -253,6 +300,31 @@ public class SavingsGoalService {
 
             // Biến để cộng tổng tiền được gom
             BigDecimal swept = BigDecimal.ZERO;
+
+            if (budget.getRolloverPolicy() == RolloverPolicy.CARRY_FORWARD) {
+                YearMonth nextMonth = YearMonth.of(budget.getYear(), budget.getMonth()).plusMonths(1);
+                BudgetPeriod nextBudget = budgetRepository.findByWorkspaceIdAndMonthAndYear(
+                        budget.getWorkspace().getId(), nextMonth.getMonthValue(), nextMonth.getYear()).orElseGet(() ->
+                        budgetRepository.save(new BudgetPeriod(budget.getWorkspace(), "Ngân sách tháng " + nextMonth.getMonthValue(),
+                                nextMonth.getMonthValue(), nextMonth.getYear(), nextMonth.atDay(1), nextMonth.atEndOfMonth(), BigDecimal.ZERO)));
+                if (nextBudget.getStatus() == BudgetStatus.CLOSED)
+                    throw new IllegalStateException("Không thể chuyển số dư vào kỳ tiếp theo vì kỳ đó đã chốt.");
+                {
+                    for (Envelope oldEnvelope : envelopes) {
+                        BigDecimal amount = oldEnvelope.getRemainingAmount().max(BigDecimal.ZERO);
+                        if (amount.signum() == 0) continue;
+                        carryEnvelopeToNextPeriod(budget, nextBudget, oldEnvelope, amount);
+                        swept = swept.add(amount);
+                    }
+                }
+                BigDecimal spent = envelopes.stream().map(Envelope::getSpentAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+                monthCloseRepository.save(new MonthClose(budget, budget.getWorkspace().getOwner(), spent, swept,
+                        "Tự động chuyển số dư phong bì sang kỳ tiếp theo."));
+                budget.setStatus(BudgetStatus.CLOSED);
+                continue;
+            }
+
+            if (budget.getRolloverPolicy() != RolloverPolicy.SWEEP_TO_PIGGY) continue;
 
             for (Envelope envelope : envelopes) {
 
@@ -262,6 +334,19 @@ public class SavingsGoalService {
                 // bì đó.
                 if (amount.signum() == 0)
                     continue;
+
+                if (Boolean.TRUE.equals(envelope.getFixedEnvelope())) {
+                    YearMonth nextMonth = YearMonth.of(budget.getYear(), budget.getMonth()).plusMonths(1);
+                    BudgetPeriod nextBudget = budgetRepository.findByWorkspaceIdAndMonthAndYear(
+                            budget.getWorkspace().getId(), nextMonth.getMonthValue(), nextMonth.getYear())
+                            .orElseGet(() -> budgetRepository.save(new BudgetPeriod(budget.getWorkspace(),
+                                    "Ngân sách tháng " + nextMonth.getMonthValue(), nextMonth.getMonthValue(),
+                                    nextMonth.getYear(), nextMonth.atDay(1), nextMonth.atEndOfMonth(), BigDecimal.ZERO)));
+                    if (nextBudget.getStatus() == BudgetStatus.CLOSED)
+                        throw new IllegalStateException("Không thể chuyển phong bì cố định vì kỳ tiếp theo đã đóng.");
+                    carryEnvelopeToNextPeriod(budget, nextBudget, envelope, amount);
+                    continue;
+                }
 
                 // Ba dòng này loại phần tiền dư khỏi ngân sách chi tiêu
                 // Giảm số tiền đã phân bổ của phong bì đi amount
@@ -288,10 +373,29 @@ public class SavingsGoalService {
             // Lưu kỳ được chốt
             monthCloseRepository
                     .save(new MonthClose(budget, budget.getWorkspace().getOwner(), spent, swept,
-                            "Tự động chuyển số dư phong bì chưa khóa vào Lợn đất tiết kiệm."));
+                            "Tự động chuyển số dư phong bì chưa khóa vào Lợn đất; phong bì cố định được chuyển sang kỳ sau."));
 
             budget.setStatus(BudgetStatus.CLOSED);
         }
+    }
+
+    private void carryEnvelopeToNextPeriod(BudgetPeriod oldBudget, BudgetPeriod nextBudget,
+            Envelope oldEnvelope, BigDecimal amount) {
+        Envelope nextEnvelope = envelopeRepository.findByBudgetPeriodIdAndCategoryId(
+                nextBudget.getId(), oldEnvelope.getCategory().getId()).orElseGet(() ->
+                envelopeRepository.save(new Envelope(nextBudget, oldEnvelope.getCategory(),
+                        oldEnvelope.getName(), BigDecimal.ZERO, oldEnvelope.getWarningThreshold())));
+        if (Boolean.TRUE.equals(oldEnvelope.getFixedEnvelope())) nextEnvelope.setFixedEnvelope(true);
+        nextEnvelope.setAllocatedAmount(nextEnvelope.getAllocatedAmount().add(amount));
+        nextEnvelope.setRemainingAmount(nextEnvelope.getRemainingAmount().add(amount));
+        nextBudget.setTotalIncome(nextBudget.getTotalIncome().add(amount));
+        nextBudget.setTotalAllocated(nextBudget.getTotalAllocated().add(amount));
+        oldEnvelope.setAllocatedAmount(oldEnvelope.getAllocatedAmount().subtract(amount));
+        oldEnvelope.setRemainingAmount(oldEnvelope.getRemainingAmount().subtract(amount));
+        oldBudget.setTotalAllocated(oldBudget.getTotalAllocated().subtract(amount));
+        transferRepository.save(new EnvelopeTransfer(oldBudget, oldEnvelope, nextEnvelope, amount,
+                TransferReason.CARRY_FORWARD, "Chuyển phong bì cố định/số dư sang kỳ tiếp theo",
+                oldBudget.getWorkspace().getOwner()));
     }
 
     private void requireAvailableFunds(BigDecimal amount) {

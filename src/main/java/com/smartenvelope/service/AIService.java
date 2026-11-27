@@ -57,6 +57,8 @@ public class AIService {
         if (image.length > 8 * 1024 * 1024) throw new IllegalArgumentException("Ảnh hóa đơn không được vượt quá 8 MB.");
         if (contentType == null || !contentType.matches("image/(jpeg|png|webp)"))
             throw new IllegalArgumentException("Chỉ hỗ trợ ảnh JPG, PNG hoặc WEBP.");
+        if (!matchesImageSignature(contentType, image))
+            throw new IllegalArgumentException("Nội dung tệp không khớp với định dạng ảnh được chọn.");
         if (apiKey.isBlank()) throw new IllegalArgumentException("Chưa cấu hình AI_API_KEY để đọc ảnh hóa đơn. Bạn vẫn có thể nhập nội dung giao dịch bằng văn bản.");
         try {
             String dataUrl = "data:" + contentType + ";base64," + Base64.getEncoder().encodeToString(image);
@@ -69,6 +71,16 @@ public class AIService {
         } catch (Exception ex) {
             throw new IllegalArgumentException("Không đọc được hóa đơn lúc này. Hãy thử ảnh rõ hơn hoặc nhập giao dịch bằng văn bản.");
         }
+    }
+
+    private boolean matchesImageSignature(String contentType, byte[] data) {
+        if ("image/jpeg".equals(contentType)) return data.length >= 3
+                && (data[0] & 0xff) == 0xff && (data[1] & 0xff) == 0xd8 && (data[2] & 0xff) == 0xff;
+        if ("image/png".equals(contentType)) return data.length >= 8
+                && (data[0] & 0xff) == 0x89 && data[1] == 0x50 && data[2] == 0x4e && data[3] == 0x47;
+        return "image/webp".equals(contentType) && data.length >= 12
+                && data[0] == 'R' && data[1] == 'I' && data[2] == 'F' && data[3] == 'F'
+                && data[8] == 'W' && data[9] == 'E' && data[10] == 'B' && data[11] == 'P';
     }
 
     private AIParseResponse remoteParse(String text, Collection<String> categories) throws Exception {

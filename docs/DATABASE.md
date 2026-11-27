@@ -21,14 +21,19 @@ Các migration đang có ở `src/main/resources/db/migration/`:
 | V9 | Khóa phong bì và dữ liệu ước tính giờ lao động |
 | V10 | Danh mục chi tiêu khác |
 | V11 | Trạng thái xác minh email nhận thông báo |
+| V12 | Liên kết điều chuyển phong bì với giao dịch để hoàn tác có kiểm soát |
+| V13 | Lưu trữ tài khoản và lịch sử chuyển tiền giữa tài khoản |
+| V14 | Khóa chống tạo trùng cảnh báo |
+| V15 | Nhóm danh mục cho gợi ý ngân sách 50/30/20 |
+| V16 | Lịch sử đối chiếu số dư tài khoản |
 
-Không đổi nội dung migration đã áp dụng ở một database dùng chung. Tạo file migration phiên bản tiếp theo, ví dụ `V12__describe_change.sql`.
+Không đổi nội dung migration đã áp dụng ở một database dùng chung. Tạo file migration phiên bản tiếp theo, ví dụ `V17__describe_change.sql`.
 
 ## Các nhóm bảng
 
 - Danh tính và không gian làm việc: `users`, `workspaces`, `memberships`, `workspace_invitations`.
 - Lập ngân sách: `categories`, `accounts`, `budget_periods`, `envelopes`.
-- Dòng tiền: `transactions`, `envelope_transfers`, `transaction_audits`.
+- Dòng tiền: `transactions`, `envelope_transfers`, `account_transfers`, `account_reconciliations`, `transaction_audits`.
 - Tiết kiệm và nhắc nhở: `user_finance_settings`, `savings_goals`, `piggy_banks`, `piggy_bank_entries`, `month_closes`, `notifications`.
 - `flyway_schema_history` do Flyway tự quản lý.
 
@@ -45,6 +50,7 @@ erDiagram
     CATEGORIES ||--o{ ENVELOPES : classifies
     USERS ||--o{ TRANSACTIONS : records
     ACCOUNTS ||--o{ TRANSACTIONS : funds
+    ACCOUNTS ||--o{ ACCOUNT_TRANSFERS : moves
     ENVELOPES ||--o{ TRANSACTIONS : charges
     BUDGET_PERIODS ||--o{ ENVELOPES : groups
     USERS ||--o{ NOTIFICATIONS : receives

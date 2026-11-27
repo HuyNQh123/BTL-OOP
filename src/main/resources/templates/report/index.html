@@ -9,10 +9,14 @@
     <main class="flex-grow-1 p-4">
         <h2>Báo Cáo & Phân Tích Tài Chính</h2>
         <p class="text-muted">Biểu đồ cơ cấu chi tiêu theo danh mục và so sánh thu chi theo thời gian.</p>
+        <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
         <form class="row g-2 align-items-end mt-3" method="get" th:action="@{/reports}">
-            <div class="col-auto"><label class="form-label" for="month">Tháng</label><input class="form-control" id="month" name="month" type="number" min="1" max="12" th:value="${month}" required></div>
-            <div class="col-auto"><label class="form-label" for="year">Năm</label><input class="form-control" id="year" name="year" type="number" min="2000" max="2100" th:value="${year}" required></div>
-            <div class="col-auto"><button class="btn btn-primary" type="submit">Xem báo cáo</button></div>
+            <div class="col-auto"><label class="form-label" for="month">Tháng</label><input class="form-control" id="month" name="month" type="number" min="1" max="12" th:value="${month}"></div>
+            <div class="col-auto"><label class="form-label" for="year">Năm</label><input class="form-control" id="year" name="year" type="number" min="2000" max="2100" th:value="${year}"></div>
+            <div class="col-auto text-muted">hoặc chọn khoảng ngày</div>
+            <div class="col-auto"><label class="form-label" for="startDate">Từ ngày</label><input class="form-control" id="startDate" name="startDate" type="date" th:value="${startDate}"></div>
+            <div class="col-auto"><label class="form-label" for="endDate">Đến ngày</label><input class="form-control" id="endDate" name="endDate" type="date" th:value="${endDate}"></div>
+            <div class="col-auto"><button class="btn btn-primary" type="submit">Xem báo cáo</button><a class="btn btn-outline-secondary ms-2" th:href="@{/reports}">Tháng hiện tại</a></div>
         </form>
         <div class="row g-3 mt-1">
             <div class="col-md-4"><div class="card shadow-sm border-0 p-3 h-100"><div class="small text-muted">Tổng thu</div><strong class="fs-4 text-success" th:text="${#numbers.formatDecimal(summary.totalIncome, 0, 'COMMA', 0, 'POINT')} + ' ₫'"></strong></div></div>
@@ -20,9 +24,9 @@
             <div class="col-md-4"><div class="card shadow-sm border-0 p-3 h-100"><div class="small text-muted">Chênh lệch thu − chi</div><strong class="fs-4" th:text="${#numbers.formatDecimal(summary.netSavings, 0, 'COMMA', 0, 'POINT')} + ' ₫'"></strong></div></div>
         </div>
         <div class="card shadow-sm border-0 p-4 mt-3">
-            <h3 class="h5">Huy hiệu kỷ luật tháng này</h3><p class="mb-0"><span class="badge text-bg-success" th:text="${disciplineBadge}"></span></p>
+            <h3 class="h5">Huy hiệu kỷ luật</h3><p class="mb-0"><span class="badge text-bg-success" th:text="${disciplineBadge}"></span></p>
         </div>
-        <div class="card shadow-sm border-0 p-4 mt-3">
+        <div class="card shadow-sm border-0 p-4 mt-3" th:if="${!customRange}">
             <h3 class="h5">Bản đồ bù ngân sách</h3>
             <p class="text-muted small">Phong bì nguồn được rút tiền nhiều nhất để bù cho các khoản chi vượt.</p>
             <div th:if="${#maps.isEmpty(rescueMap)}" class="text-muted">Tháng này chưa phát sinh điều chuyển bù.</div>

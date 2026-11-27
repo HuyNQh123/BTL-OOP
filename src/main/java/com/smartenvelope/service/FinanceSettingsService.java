@@ -47,8 +47,10 @@ public class FinanceSettingsService {
                         "50/30/20", 5, 80));
 
         settings.setSalaryDay(request.salaryDay());
+        settings.setDefaultRule(request.defaultRule());
         settings.setExpectedSalary(request.expectedSalary());
         settings.setHourlyWage(request.hourlyWage());
+        settings.setWarningThreshold(request.warningThreshold());
         settings.setBudgetReminderTime(request.budgetReminderTime());
         settings.setDailyReminderTime(request.dailyReminderTime());
         settingsRepository.save(settings);

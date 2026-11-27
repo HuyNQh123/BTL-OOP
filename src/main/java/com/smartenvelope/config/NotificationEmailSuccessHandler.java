@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
+import com.smartenvelope.service.LoginAttemptService;
 
 import java.io.IOException;
 
@@ -15,9 +16,11 @@ import java.io.IOException;
 public class NotificationEmailSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
 
     private final UserRepository userRepository;
+    private final LoginAttemptService loginAttempts;
 
-    public NotificationEmailSuccessHandler(UserRepository userRepository) {
+    public NotificationEmailSuccessHandler(UserRepository userRepository, LoginAttemptService loginAttempts) {
         this.userRepository = userRepository;
+        this.loginAttempts = loginAttempts;
     }
 
     @Override
@@ -28,6 +31,7 @@ public class NotificationEmailSuccessHandler extends SimpleUrlAuthenticationSucc
                 .map(user -> user.isNotificationEmailVerified()
                         && user.getNotificationEmail() != null && !user.getNotificationEmail().isBlank())
                 .orElse(false);
+        loginAttempts.succeeded(request.getRemoteAddr());
         clearAuthenticationAttributes(request);
         getRedirectStrategy().sendRedirect(request, response,
                 verified ? "/dashboard" : "/alerts?setupEmail=true#notification-email");

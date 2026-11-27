@@ -9,6 +9,8 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 /**
  * Repository thao tác dữ liệu với bảng transactions. Phụ trách bởi: Thành viên
@@ -40,4 +42,26 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     List<Transaction> findRecentTransactions(
             @Param("workspaceId")
             Long workspaceId);
+
+    @Query(value = "SELECT t FROM Transaction t WHERE t.workspace.id = :workspaceId "
+            + "AND (:startDate IS NULL OR t.transactionDate >= :startDate) "
+            + "AND (:endDate IS NULL OR t.transactionDate <= :endDate) "
+            + "AND (:type IS NULL OR t.type = :type) "
+            + "AND (:accountId IS NULL OR t.account.id = :accountId) "
+            + "AND (:status IS NULL OR t.status = :status) "
+            + "AND (:keyword IS NULL OR LOWER(COALESCE(t.note, '')) LIKE LOWER(CONCAT('%', :keyword, '%')) "
+            + "OR LOWER(t.category.name) LIKE LOWER(CONCAT('%', :keyword, '%'))) "
+            + "ORDER BY t.transactionDate DESC, t.id DESC",
+            countQuery = "SELECT COUNT(t) FROM Transaction t WHERE t.workspace.id = :workspaceId "
+                    + "AND (:startDate IS NULL OR t.transactionDate >= :startDate) "
+                    + "AND (:endDate IS NULL OR t.transactionDate <= :endDate) "
+                    + "AND (:type IS NULL OR t.type = :type) "
+                    + "AND (:accountId IS NULL OR t.account.id = :accountId) "
+                    + "AND (:status IS NULL OR t.status = :status) "
+                    + "AND (:keyword IS NULL OR LOWER(COALESCE(t.note, '')) LIKE LOWER(CONCAT('%', :keyword, '%')) "
+                    + "OR LOWER(t.category.name) LIKE LOWER(CONCAT('%', :keyword, '%')))" )
+    Page<Transaction> search(@Param("workspaceId") Long workspaceId,
+            @Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate,
+            @Param("type") TransactionType type, @Param("accountId") Long accountId,
+            @Param("status") TransactionStatus status, @Param("keyword") String keyword, Pageable pageable);
 }

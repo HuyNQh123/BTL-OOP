@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/resources :: head('Danh mục cá nhân')}"></head>
+<body>
+<div class="d-flex">
+    <div th:replace="~{fragments/sidebar :: sidebar('categories')}"></div>
+    <main class="flex-grow-1 p-4">
+        <h2>Danh mục cá nhân</h2>
+        <p class="text-muted">Tạo danh mục riêng cho giao dịch. Danh mục đã dùng chỉ có thể ẩn để giữ nguyên lịch sử.</p>
+        <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+        <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+        <form th:action="@{/categories}" method="post" class="card border-0 shadow-sm p-3 mb-4">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-6"><label class="form-label" for="name">Tên danh mục</label><input id="name" class="form-control" name="name" maxlength="100" required></div>
+                <div class="col-md-2"><label class="form-label" for="type">Loại</label><select id="type" class="form-select" name="type"><option value="EXPENSE">Chi tiêu</option><option value="INCOME">Thu nhập</option></select></div>
+                <div class="col-md-2"><label class="form-label" for="budgetGroup">Nhóm ngân sách</label><select id="budgetGroup" class="form-select" name="budgetGroup"><option value="NEEDS">Nhu cầu</option><option value="WANTS">Mong muốn</option><option value="SAVINGS">Tiết kiệm</option></select></div>
+                <div class="col-md-2"><button class="btn btn-primary" type="submit">Tạo danh mục</button></div>
+            </div>
+        </form>
+        <div class="card border-0 shadow-sm p-3">
+            <div th:if="${#lists.isEmpty(categories)}" class="text-muted">Bạn chưa tạo danh mục riêng nào.</div>
+            <table th:unless="${#lists.isEmpty(categories)}" class="table align-middle mb-0">
+                <thead><tr><th>Tên</th><th>Loại</th><th>Nhóm ngân sách</th><th>Trạng thái</th><th></th></tr></thead>
+                <tbody><tr th:each="category : ${categories}">
+                    <td th:text="${category.name}"></td><td th:text="${category.type.name() == 'INCOME' ? 'Thu nhập' : 'Chi tiêu'}"></td>
+                    <td th:text="${category.budgetGroup.name() == 'NEEDS' ? 'Nhu cầu' : (category.budgetGroup.name() == 'WANTS' ? 'Mong muốn' : 'Tiết kiệm')}"></td>
+                    <td th:text="${category.isActive ? 'Đang dùng' : 'Đã ẩn'}"></td>
+                    <td><form th:if="${category.isActive}" th:action="@{/categories/{id}/deactivate(id=${category.id})}" method="post"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"><button class="btn btn-sm btn-outline-secondary" type="submit">Ẩn</button></form></td>
+                </tr></tbody>
+            </table>
+        </div>
+    </main>
+</div>
+<div th:replace="~{fragments/footer :: footer}"></div><th:block th:replace="~{fragments/resources :: scripts}"></th:block>
+</body>
+</html>

@@ -41,6 +41,10 @@ public class PiggyBankEntry {
     private Envelope sourceEnvelope;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "destination_envelope_id")
+    private Envelope destinationEnvelope;
+
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "savings_goal_id")
     private SavingsGoal savingsGoal;
 

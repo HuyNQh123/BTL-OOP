@@ -44,6 +44,16 @@ public class SavingsGoalService {
                 .map(SavingsGoalResponse::new).toList();
     }
 
+    public SavingsGoalResponse getGoal(Long goalId) {
+        return new SavingsGoalResponse(getGoalInCurrentWorkspace(goalId));
+    }
+
+    public List<SavingsGoalHistoryItem> getGoalHistory(Long goalId) {
+        getGoalInCurrentWorkspace(goalId);
+        return entryRepository.findBySavingsGoalIdOrderByCreatedAtDescIdDesc(goalId).stream()
+                .map(SavingsGoalHistoryItem::new).toList();
+    }
+
     public BigDecimal getPiggyBankBalance() {
 
         return piggyBankRepository.findByWorkspaceId(workspaceContext.getCurrentWorkspaceId())
@@ -58,6 +68,15 @@ public class SavingsGoalService {
                 .filter(envelope -> !Boolean.TRUE.equals(envelope.getFixedEnvelope()))
                 .filter(envelope -> envelope.getRemainingAmount().signum() > 0)
                 .toList();
+    }
+
+    public List<Envelope> getWithdrawalDestinations() {
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        return budgetRepository.findByWorkspaceIdAndMonthAndYear(workspaceContext.getCurrentWorkspaceId(),
+                        today.getMonthValue(), today.getYear())
+                .filter(budget -> budget.getStatus() == BudgetStatus.CONFIRMED)
+                .map(budget -> envelopeRepository.findByBudgetPeriodId(budget.getId()))
+                .orElseGet(List::of);
     }
 
     public SurplusInfo getPreviousMonthSurplusInfo() {
@@ -199,20 +218,38 @@ public class SavingsGoalService {
     }
 
     @Transactional
-    public void withdraw(Long goalId, BigDecimal amount) {
+    public void withdraw(Long goalId, BigDecimal amount, Long destinationEnvelopeId) {
         requireEditorRole();
         SavingsGoal goal = getGoalInCurrentWorkspace(goalId);
         if (amount == null || amount.signum() <= 0) throw new IllegalArgumentException("Số tiền rút phải lớn hơn 0.");
         requireWholeVnd(amount);
         if (goal.getCurrentAmount().compareTo(amount) < 0) throw new IllegalArgumentException("Mục tiêu không đủ số dư để rút.");
+        if (destinationEnvelopeId == null)
+            throw new IllegalArgumentException("Hãy chọn phong bì nhận tiền rút.");
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        Long workspaceId = workspaceContext.getCurrentWorkspaceId();
+        Envelope destination = envelopeRepository.findById(destinationEnvelopeId)
+                .filter(envelope -> envelope.getBudgetPeriod().getWorkspace().getId().equals(workspaceId))
+                .filter(envelope -> envelope.getBudgetPeriod().getStatus() == BudgetStatus.CONFIRMED)
+                .filter(envelope -> envelope.getBudgetPeriod().getMonth() == today.getMonthValue()
+                        && envelope.getBudgetPeriod().getYear() == today.getYear())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Phong bì nhận phải thuộc kỳ ngân sách tháng hiện tại đã xác nhận."));
         PiggyBank bank = piggyBankRepository.findByWorkspaceId(goal.getWorkspace().getId())
                 .orElseThrow(() -> new IllegalArgumentException("Heo đất chưa có số dư."));
         if (bank.getTotalBalance().compareTo(amount) < 0) throw new IllegalArgumentException("Số dư heo đất không đủ để rút.");
         bank.setTotalBalance(bank.getTotalBalance().subtract(amount));
         goal.setCurrentAmount(goal.getCurrentAmount().subtract(amount));
         if (goal.getStatus() == SavingsGoalStatus.COMPLETED) goal.setStatus(SavingsGoalStatus.ACTIVE);
-        entryRepository.save(new PiggyBankEntry(bank, amount, PiggyBankEntryType.WITHDRAW, null, goal,
-                "Rút tiền khỏi mục tiêu: " + goal.getName()));
+        destination.setAllocatedAmount(destination.getAllocatedAmount().add(amount));
+        destination.setRemainingAmount(destination.getRemainingAmount().add(amount));
+        BudgetPeriod destinationBudget = destination.getBudgetPeriod();
+        destinationBudget.setTotalIncome(destinationBudget.getTotalIncome().add(amount));
+        destinationBudget.setTotalAllocated(destinationBudget.getTotalAllocated().add(amount));
+        PiggyBankEntry entry = new PiggyBankEntry(bank, amount, PiggyBankEntryType.WITHDRAW, null, goal,
+                "Rút từ mục tiêu " + goal.getName() + " về phong bì " + destination.getName());
+        entry.setDestinationEnvelope(destination);
+        entryRepository.save(entry);
     }
 
     @Transactional

@@ -14,6 +14,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class LoginRequest {
 
+    // DTO này hiện chưa được dùng: POST /login do Spring Security xử lý theo SecurityConfig.
     @NotBlank(message = "Vui lòng nhập email hoặc tên đăng nhập")
     private String email;
 

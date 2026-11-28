@@ -82,12 +82,14 @@ public class WorkspaceContextService {
      * nào khả dụng.
      */
     public Long getCurrentWorkspaceId() {
+        // TV2–TV5 gọi hàm này để giới hạn truy vấn tài chính theo quỹ đang chọn.
         User currentUser = currentUserService.getCurrentUser();
         HttpSession session = resolveSession();
 
         if (session != null) {
             Object rawId = session.getAttribute(CURRENT_WORKSPACE_ID_SESSION_KEY);
             if (rawId != null) {
+                // Không tin ID cũ trong session: quyền có thể đã mất do rời quỹ hoặc bị xóa thành viên.
                 Long candidateId = parseWorkspaceId(rawId);
                 if (candidateId != null && hasValidMembership(currentUser.getId(), candidateId)) {
                     return candidateId;
@@ -131,6 +133,7 @@ public class WorkspaceContextService {
      * @return Danh sách Workspace hợp lệ.
      */
     public List<Workspace> getAvailableWorkspaces() {
+        // Repository JOIN memberships và chỉ trả quỹ có status ACCEPTED cho user hiện tại.
         User currentUser = currentUserService.getCurrentUser();
         return workspaceRepository.findWorkspacesJoinedByUser(currentUser.getId());
     }
@@ -147,6 +150,7 @@ public class WorkspaceContextService {
      */
     @Transactional
     public void setCurrentWorkspaceId(Long newWorkspaceId) {
+        // Controller /workspace/switch gọi hàm này; session chỉ đổi sau khi kiểm tra quyền DB.
         if (newWorkspaceId == null) {
             throw new IllegalArgumentException("Workspace ID không được để trống");
         }
@@ -218,6 +222,7 @@ public class WorkspaceContextService {
      * 3. Không có: Ném ngoại lệ ResourceNotFoundException.
      */
     private Workspace resolveDefaultWorkspace(User currentUser) {
+        // Chạy khi session chưa có quỹ hoặc quỹ cũ không còn hợp lệ.
         // 1. Tìm Quỹ cá nhân của người dùng
         List<Workspace> personalWorkspaces = workspaceRepository
                 .findByOwnerIdAndType(currentUser.getId(), WorkspaceType.PERSONAL);

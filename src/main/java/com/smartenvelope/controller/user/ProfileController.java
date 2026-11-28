@@ -27,6 +27,7 @@ public class ProfileController {
 
     @GetMapping
     public String show(Model model, HttpSession session) {
+        // Đưa Entity hiện tại vào DTO chỉ gồm họ tên/số điện thoại; email hiển thị riêng.
         model.addAttribute("profile", ProfileUpdateRequest.from(currentUserService.getCurrentUser()));
         model.addAttribute("currentEmail", currentUserService.getCurrentUser().getEmail());
         model.addAttribute("pendingEmail", profileEmailChangeService.getPendingEmail(session));
@@ -36,6 +37,7 @@ public class ProfileController {
     @PostMapping
     public String update(@Valid ProfileUpdateRequest profile, BindingResult result, Model model,
             RedirectAttributes redirectAttributes, HttpSession session) {
+        // BindingResult phải đứng ngay sau DTO @Valid để nhận lỗi validation của form /profile.
         if (result.hasErrors()) {
             model.addAttribute("profile", profile);
             model.addAttribute("currentEmail", currentUserService.getCurrentUser().getEmail());
@@ -43,6 +45,7 @@ public class ProfileController {
             return "profile/index";
         }
         try {
+            // Service tự lấy user từ SecurityContext; form không được quyết định ID người cần sửa.
             profileService.updateProfile(profile);
             redirectAttributes.addFlashAttribute("successMessage", "Thông tin cá nhân đã được cập nhật.");
         } catch (IllegalArgumentException exception) {
@@ -54,6 +57,7 @@ public class ProfileController {
     @PostMapping("/email/send-code")
     public String sendEmailCode(@RequestParam String newEmail, HttpSession session,
             RedirectAttributes redirectAttributes) {
+        // Bước 1: gửi mã đến email mới; chưa thay đổi User.email trong DB.
         try {
             profileEmailChangeService.sendCode(newEmail, session);
             redirectAttributes.addFlashAttribute("successMessage", "Mã xác minh đã được gửi tới email mới.");
@@ -66,6 +70,7 @@ public class ProfileController {
     @PostMapping("/email/verify")
     public String verifyEmailCode(@RequestParam String code, HttpSession session,
             RedirectAttributes redirectAttributes) {
+        // Bước 2: kiểm tra mã trong cùng session rồi mới cập nhật email tài khoản.
         try {
             if (profileEmailChangeService.verifyAndUpdateEmail(code, session)) {
                 redirectAttributes.addFlashAttribute("successMessage", "Email tài khoản đã được đổi và xác minh.");

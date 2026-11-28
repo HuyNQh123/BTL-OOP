@@ -14,6 +14,8 @@ public interface PiggyBankEntryRepository extends JpaRepository<PiggyBankEntry, 
 
     List<PiggyBankEntry> findByPiggyBankIdOrderByCreatedAtDesc(Long piggyBankId);
 
+    List<PiggyBankEntry> findBySavingsGoalIdOrderByCreatedAtDescIdDesc(Long savingsGoalId);
+
     List<PiggyBankEntry> findByPiggyBankIdAndType(Long piggyBankId, PiggyBankEntryType type);
 
     boolean existsBySourceEnvelopeId(Long sourceEnvelopeId);

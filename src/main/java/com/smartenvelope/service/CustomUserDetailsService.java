@@ -33,6 +33,7 @@ public class CustomUserDetailsService implements UserDetailsService {
     @Override
     @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String identifier) throws UsernameNotFoundException {
+        // DaoAuthenticationProvider truyền giá trị input name="email" vào đây, dù là email hay username.
         // Tìm người dùng theo email trước, nếu không có thì tìm theo username
         User user = userRepository.findByEmail(identifier)
                 .or(() -> userRepository.findByUsername(identifier))
@@ -51,6 +52,7 @@ public class CustomUserDetailsService implements UserDetailsService {
         // Quyền hạn hệ thống: ROLE_USER hoặc ROLE_ADMIN
         GrantedAuthority authority = new SimpleGrantedAuthority("ROLE_" + user.getRole().name());
 
+        // Principal chứa ID để CurrentUserService tra lại User từ DB ở các request sau.
         return new CustomUserDetails(user, List.of(authority));
     }
 

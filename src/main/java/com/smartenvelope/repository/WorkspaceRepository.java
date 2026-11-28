@@ -18,6 +18,7 @@ public interface WorkspaceRepository extends JpaRepository<Workspace, Long> {
 
     List<Workspace> findByOwnerIdAndType(Long ownerId, WorkspaceType type);
 
+    // JOIN Membership để lấy quỹ đang tham gia; chỉ nhận status ACCEPTED, không chỉ dựa owner_id.
     @Query("SELECT w FROM Workspace w JOIN Membership m ON m.workspace.id = w.id WHERE m.user.id = :userId AND m.status = com.smartenvelope.enums.MembershipStatus.ACCEPTED")
     List<Workspace> findWorkspacesJoinedByUser(
             @Param("userId")

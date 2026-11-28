@@ -61,6 +61,7 @@ public class WorkspaceInvitationService {
     @Transactional
     public WorkspaceInvitation inviteMember(Long workspaceId, WorkspaceInviteRequest request,
             User inviter) {
+        // Lời mời PENDING chỉ giữ quyền dự kiến; Membership chưa được tạo ở bước này.
         if (inviter == null) {
             throw new AccessDeniedException("Vui lòng đăng nhập để gửi lời mời.");
         }
@@ -74,6 +75,7 @@ public class WorkspaceInvitationService {
                 .findByWorkspaceIdAndUserIdAndStatus(workspaceId, inviter.getId(),
                         MembershipStatus.ACCEPTED);
 
+        // Phải là thành viên đã tham gia và có vai trò OWNER/MANAGER trong đúng quỹ.
         if (inviterMembership.isEmpty() || (inviterMembership.get().getRole() != MemberRole.OWNER
                 && inviterMembership.get().getRole() != MemberRole.MANAGER)) {
             throw new AccessDeniedException(
@@ -124,11 +126,13 @@ public class WorkspaceInvitationService {
         String token = UUID.randomUUID().toString();
         LocalDateTime expiresAt = LocalDateTime.now().plusDays(7);
 
+        // Token là khóa tra lời mời trong link email; status ban đầu là PENDING.
         WorkspaceInvitation invitation = new WorkspaceInvitation(workspace, recipientEmail, inviter,
                 roleToAssign, token, expiresAt);
         WorkspaceInvitation savedInvitation = invitationRepository.save(invitation);
 
         // 8. Gửi email qua EmailService
+        // EmailService tự ghi log nếu SMTP lỗi; lời mời đã lưu vẫn tồn tại trong DB.
         String inviteUrl = "/invitations/join?token=" + token;
         emailService.sendWorkspaceInvitationEmail(recipientEmail, workspace.getName(),
                 inviter.getFullName(), inviteUrl);
@@ -155,6 +159,7 @@ public class WorkspaceInvitationService {
      * tại.
      */
     public List<WorkspaceInvitation> getPendingInvitationsForEmail(String email) {
+        // Trang /workspaces và /invitations dùng email tài khoản để tìm lời mời đang chờ.
         if (email == null || email.isBlank()) {
             return List.of();
         }
@@ -193,6 +198,7 @@ public class WorkspaceInvitationService {
      */
     @Transactional
     public void cancelInvitation(Long invitationId, Long currentUserId) {
+        // Dùng workspace_id nằm trong lời mời, không tin workspaceId ở URL redirect của controller.
         WorkspaceInvitation invitation = invitationRepository.findById(invitationId).orElseThrow(
                 () -> new ResourceNotFoundException("Không tìm thấy thông tin lời mời."));
 
@@ -250,6 +256,7 @@ public class WorkspaceInvitationService {
      * và Session).
      */
     private Membership processAcceptInvitation(WorkspaceInvitation invitation, User user) {
+        // Hai cách chấp nhận (theo ID hoặc token) đều đi qua kiểm tra chung này.
         // 1. Kiểm tra trạng thái và hạn sử dụng
         if (!invitation.canBeAccepted()) {
             throw new IllegalStateException(
@@ -270,6 +277,7 @@ public class WorkspaceInvitationService {
         Optional<Membership> existingMembership = membershipRepository
                 .findByWorkspaceIdAndUserId(workspace.getId(), user.getId());
 
+        // Ràng buộc UNIQUE(workspace_id, user_id): dùng lại bản ghi cũ nếu đã tồn tại.
         Membership membership;
         if (existingMembership.isPresent()) {
             membership = existingMembership.get();
@@ -283,6 +291,7 @@ public class WorkspaceInvitationService {
         Membership savedMembership = membershipRepository.save(membership);
 
         // 4. Cập nhật trạng thái lời mời thành ACCEPTED
+        // Membership và lời mời được ghi trong cùng transaction để không lệch trạng thái.
         invitation.setStatus(InvitationStatus.ACCEPTED);
         invitationRepository.save(invitation);
 
@@ -300,6 +309,7 @@ public class WorkspaceInvitationService {
      */
     @Transactional
     public void declineInvitation(Long invitationId, User user) {
+        // Từ chối chỉ đổi status lời mời; không thêm Membership.
         if (user == null) {
             throw new AccessDeniedException("Vui lòng đăng nhập để thực hiện thao tác.");
         }

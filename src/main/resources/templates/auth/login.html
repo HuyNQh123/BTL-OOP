@@ -28,6 +28,7 @@
              th:text="${successMessage != null ? successMessage : 'Đăng ký thành công. Vui lòng đăng nhập.'}">
                     Đăng ký thành công.
                 </div>
+                <!-- POST /login do SecurityConfig/Spring Security xử lý, không gọi AuthController.login(). -->
                 <form th:action="@{/login}" method="post" data-submit-feedback>
                     <div class="mb-3">
                         <label for="email" class="form-label">

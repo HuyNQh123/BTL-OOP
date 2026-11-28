@@ -50,7 +50,7 @@ public class CurrentUserService {
      * database.
      */
     public User getCurrentUser() {
-
+        // Danh tính lấy từ SecurityContext, không tin userId do trình duyệt tự gửi lên.
         if (!isAuthenticated()) {
             throw new AccessDeniedException(
                     "Người dùng chưa đăng nhập hoặc phiên làm việc đã kết thúc.");
@@ -63,7 +63,7 @@ public class CurrentUserService {
 
         // 1. Nếu Principal là CustomUserDetails đã lưu sẵn ID người dùng
         if (principal instanceof CustomUserDetailsService.CustomUserDetails customUserDetails) {
-
+            // Tra DB theo ID để dùng dữ liệu mới nhất, kể cả khi Admin vừa đổi trạng thái tài khoản.
             user = userRepository.findById(customUserDetails.getId())
                     .orElseThrow(() -> new ResourceNotFoundException(
                             "Không tìm thấy tài khoản người dùng với ID: "
@@ -106,7 +106,7 @@ public class CurrentUserService {
      * @throws AccessDeniedException nếu chưa đăng nhập.
      */
     public Long getCurrentUserId() {
-
+        // Các module tài chính dùng ID này khi ghi người thực hiện; nhánh principal tránh query DB.
         if (!isAuthenticated()) {
             throw new AccessDeniedException(
                     "Người dùng chưa đăng nhập hoặc phiên làm việc đã kết thúc.");

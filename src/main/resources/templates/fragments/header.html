@@ -22,10 +22,12 @@
                       th:text="${currentWorkspace.type != null and currentWorkspace.type.name() == 'PERSONAL' ? 'Quỹ cá nhân' : 'Quỹ chung'}">Quỹ chung</span>
             </span>
         </button>
+        <!-- currentWorkspace/availableWorkspaces do GlobalModelAttributeAdvice nạp cho mọi trang MVC. -->
         <ul class="dropdown-menu workspace-menu" aria-labelledby="workspaceSwitcher">
             <li class="dropdown-header">Quỹ làm việc của bạn</li>
             <li th:if="${#lists.isEmpty(availableWorkspaces)}" class="dropdown-empty">Chưa có quỹ khả dụng.</li>
             <li th:each="ws : ${availableWorkspaces}">
+                <!-- POST đổi currentWorkspaceId trong session; service kiểm tra quyền trên DB. -->
                 <form th:action="@{/workspace/switch}" method="post" class="m-0">
                     <input type="hidden" name="workspaceId" th:value="${ws.id}">
                     <button type="submit" class="dropdown-item workspace-option"

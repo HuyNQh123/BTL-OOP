@@ -20,6 +20,7 @@ import java.time.LocalDateTime;
 @Table(name = "users")
 public class User {
 
+    // ID DB cấp sau userRepository.save; các bảng quỹ và thành viên tham chiếu ID này.
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -28,6 +29,7 @@ public class User {
     private String username;
 
     @Column(name = "password", nullable = false, length = 255)
+    // UserService.register lưu chuỗi BCrypt, không lưu mật khẩu gốc từ form.
     private String password;
 
     @Column(name = "full_name", nullable = false, length = 100)
@@ -62,10 +64,12 @@ public class User {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false, length = 20)
+    // Vai trò toàn hệ thống USER/ADMIN, khác Membership.role trong từng quỹ.
     private Role role = Role.USER;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
+    // Admin khóa bằng LOCKED; CustomUserDetailsService kiểm tra khi đăng nhập.
     private UserStatus status = UserStatus.ACTIVE;
 
     @Column(name = "created_at", nullable = false, updatable = false)

@@ -29,6 +29,7 @@ public class RegistrationEmailVerificationService {
     }
 
     public void sendCode(String email, HttpSession session) {
+        // Mã gắn với email đã chuẩn hóa và session này; người dùng phải gửi form trong cùng phiên.
         String normalizedEmail = normalizeEmail(email);
         if (!emailService.isSmtpConfigured()) {
             throw new IllegalStateException("Chưa cấu hình SMTP. Hãy cấu hình máy chủ email trước khi đăng ký.");
@@ -41,6 +42,7 @@ public class RegistrationEmailVerificationService {
         }
 
         String code = "%06d".formatted(RANDOM.nextInt(1_000_000));
+        // Session chỉ giữ hash SHA-256, không giữ mã 6 số ở dạng rõ.
         session.setAttribute(EMAIL_KEY, normalizedEmail);
         session.setAttribute(HASH_KEY, hash(code));
         session.setAttribute(EXPIRES_KEY, now + 600);
@@ -54,6 +56,7 @@ public class RegistrationEmailVerificationService {
     }
 
     public boolean verify(String email, String code, HttpSession session) {
+        // AuthController gọi trước UserService.register; sai email/hết hạn/quá 5 lần thì xóa mã.
         String normalizedEmail = normalizeEmail(email);
         Object storedEmail = session.getAttribute(EMAIL_KEY);
         Object storedHash = session.getAttribute(HASH_KEY);

@@ -4,6 +4,7 @@
       th:text="${role == null ? 'Chưa xác định' : (role.name() == 'OWNER' ? 'Chủ sở hữu' : (role.name() == 'MANAGER' ? 'Quản lý' : (role.name() == 'WRITER' ? 'Ghi chép' : (role.name() == 'VIEWER' ? 'Chỉ xem' : (role.name() == 'ADMIN' ? 'Quản trị viên' : 'Người dùng')))))}">
         Vai trò
     </span>
+    <!-- /workspaces và /invitations dùng chung fragment này; items là lời mời PENDING còn hiệu lực. -->
     <div th:fragment="invitationList(items)" class="invitation-list">
         <article class="invitation-row" th:each="inv : ${items}">
             <div class="workspace-copy">
@@ -31,6 +32,7 @@
                 </div>
             </div>
             <div class="page-actions">
+                <!-- POST chấp nhận mới tạo Membership; service kiểm tra email người đăng nhập và hạn token. -->
                 <form th:action="@{/invitations/{id}/accept(id=${inv.id})}" method="post">
                     <button class="btn btn-primary" type="submit">
                         Chấp nhận

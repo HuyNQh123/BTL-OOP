@@ -27,6 +27,7 @@
                 </a>
             </nav>
             <section class="member-section">
+                <!-- GET mang keyword/role/status/page tới AdminUserController và UserRepository.findBySearchFilter. -->
                 <form th:action="@{/admin/users}" method="get" class="filter-grid">
                     <div>
                         <label for="userKeyword" class="form-label">
@@ -102,6 +103,7 @@
                                     Không tìm thấy người dùng phù hợp. Hãy thử thay đổi từ khóa hoặc bộ lọc.
                                 </td>
                             </tr>
+                            <!-- usersPage là Page<User>; mỗi dòng mở chi tiết hoặc POST đổi User.status. -->
                             <tr th:each="u : ${usersPage.content}">
                                 <td class="numeric" th:text="${u.id}">
                                 </td>

@@ -64,6 +64,7 @@
                                             Chưa có thành viên để hiển thị.
                                         </td>
                                     </tr>
+                                    <!-- m là WorkspaceMemberDTO; membershipId xác định bản ghi cần sửa, userId là người dùng. -->
                                     <tr th:each="m : ${members}">
                                         <td class="identity-cell">
                                             <strong th:text="${m.fullName}">
@@ -85,6 +86,7 @@
                                         </td>
                                         <td class="text-end" th:if="${currentUserRole.name() == 'OWNER' or currentUserRole.name() == 'MANAGER'}">
                                             <div class="table-actions">
+                                                <!-- Cờ chỉ ẩn/hiện nút; WorkspaceService.updateMemberRole kiểm tra quyền lại. -->
                                                 <div class="dropdown" th:if="${m.canBeManaged}">
                                                     <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-config='{"popperConfig":{"strategy":"fixed"}}' aria-expanded="false">
                                                         Đổi quyền
@@ -179,6 +181,7 @@
                         <h2>
                             Mời thành viên
                         </h2>
+                        <!-- Email và role tạo WorkspaceInvitation PENDING, chưa tạo Membership. -->
                         <form th:action="@{/workspaces/{id}/invitations(id=${workspace.id})}" method="post" data-submit-feedback>
                             <div class="mb-3">
                                 <label for="inviteEmail" class="form-label">
@@ -218,6 +221,7 @@
                         <h2>
                             Thông tin quỹ
                         </h2>
+                        <!-- updateForm là WorkspaceUpdateRequest; service chỉ cho OWNER/MANAGER sửa. -->
                         <form th:action="@{/workspaces/{id}/edit(id=${workspace.id})}" th:object="${updateForm}" method="post" data-submit-feedback>
                             <div class="mb-3">
                                 <label for="editName" class="form-label">

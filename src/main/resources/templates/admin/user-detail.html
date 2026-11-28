@@ -70,6 +70,7 @@
                         </dd>
                     </div>
                 </dl>
+                <!-- userDetail là AdminUserResponse (không có password); service vẫn chặn admin tự khóa. -->
                 <div class="form-actions" th:if="${currentAdminId != null and currentAdminId != userDetail.id}">
                     <form th:if="${userDetail.status != T(com.smartenvelope.enums.UserStatus).LOCKED}" th:action="@{/admin/users/{id}/lock(id=${userDetail.id})}" method="post" onsubmit="return confirm('Khóa tài khoản này? Người dùng sẽ mất quyền đăng nhập.');">
                         <button type="submit" class="btn btn-outline-danger">

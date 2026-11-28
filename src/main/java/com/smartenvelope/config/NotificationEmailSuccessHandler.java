@@ -26,6 +26,7 @@ public class NotificationEmailSuccessHandler extends SimpleUrlAuthenticationSucc
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
             Authentication authentication) throws IOException, ServletException {
+        // Chạy sau khi SecurityConfig xác thực thành công; authentication.getName() là username của principal.
         boolean verified = userRepository.findByUsername(authentication.getName())
                 .or(() -> userRepository.findByEmail(authentication.getName()))
                 .map(user -> user.isNotificationEmailVerified()
@@ -33,6 +34,7 @@ public class NotificationEmailSuccessHandler extends SimpleUrlAuthenticationSucc
                 .orElse(false);
         loginAttempts.succeeded(request.getRemoteAddr());
         clearAuthenticationAttributes(request);
+        // Người chưa có email nhận thông báo đã xác minh sẽ được dẫn đến phần thiết lập email.
         getRedirectStrategy().sendRedirect(request, response,
                 verified ? "/dashboard" : "/alerts?setupEmail=true#notification-email");
     }

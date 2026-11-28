@@ -52,6 +52,7 @@
                         </dd>
                     </div>
                 </dl>
+                <!-- UI chỉ hiện nút khi email khớp; service vẫn kiểm tra lại email, hạn và status khi POST. -->
                 <div th:if="${isEmailMatch}">
                     <form th:action="@{/invitations/join/accept}" method="post">
                         <input type="hidden" name="token" th:value="${invitation.token}">

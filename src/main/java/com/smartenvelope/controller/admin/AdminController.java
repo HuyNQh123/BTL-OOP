@@ -16,6 +16,7 @@ public class AdminController {
 
     @GetMapping
     public String index() {
+        // /admin chỉ là lối vào; danh sách người dùng thực tế do AdminUserController xử lý.
         return "redirect:/admin/users";
     }
 }

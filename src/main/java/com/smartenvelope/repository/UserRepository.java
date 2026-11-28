@@ -18,6 +18,7 @@ import java.util.Optional;
  */
 public interface UserRepository extends JpaRepository<User, Long> {
 
+    // Spring Data JPA tự tạo truy vấn từ tên hàm; không cần viết SQL cho các phép tìm đơn giản.
     Optional<User> findByUsername(String username);
 
     Optional<User> findByEmail(String email);
@@ -39,6 +40,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             + " LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%')) OR "
             + " LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%'))) AND "
             + "(:role IS NULL OR u.role = :role) AND " + "(:status IS NULL OR u.status = :status)")
+    // Trang /admin/users: từ khóa tìm trên họ tên/email/username, rồi lọc role/status và phân trang.
     Page<User> findBySearchFilter(
             @Param("keyword")
             String keyword,

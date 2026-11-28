@@ -31,8 +31,16 @@ public class SavingsGoalController {
         model.addAttribute("piggyBankBalance", savingsGoalService.getPiggyBankBalance());
         model.addAttribute("surplusInfo", savingsGoalService.getPreviousMonthSurplusInfo());
         model.addAttribute("depositSources", savingsGoalService.getDepositSources());
+        model.addAttribute("withdrawalDestinations", savingsGoalService.getWithdrawalDestinations());
 
         return "savings/list";
+    }
+
+    @GetMapping("/{id}/history")
+    public String history(@PathVariable Long id, Model model) {
+        model.addAttribute("goal", savingsGoalService.getGoal(id));
+        model.addAttribute("entries", savingsGoalService.getGoalHistory(id));
+        return "savings/history";
     }
 
     @GetMapping("/new")
@@ -89,10 +97,11 @@ public class SavingsGoalController {
     }
 
     @PostMapping("/{id}/withdraw")
-    public String withdraw(@PathVariable Long id, @RequestParam BigDecimal amount, RedirectAttributes redirectAttributes) {
+    public String withdraw(@PathVariable Long id, @RequestParam BigDecimal amount,
+            @RequestParam(required = false) Long destinationEnvelopeId, RedirectAttributes redirectAttributes) {
         try {
-            savingsGoalService.withdraw(id, amount);
-            redirectAttributes.addFlashAttribute("successMessage", "Đã rút khoản tiết kiệm và giải phóng số tiền đã dành riêng.");
+            savingsGoalService.withdraw(id, amount, destinationEnvelopeId);
+            redirectAttributes.addFlashAttribute("successMessage", "Đã rút tiền về phong bì đã chọn.");
         } catch (IllegalArgumentException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         }

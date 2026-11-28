@@ -11,11 +11,12 @@ import lombok.NoArgsConstructor;
  * DTO tiếp nhận dữ liệu đăng ký tài khoản mới từ người dùng.
  * Phụ trách bởi: Thành viên 1.
  */
-@Getter
+    @Getter
 @Setter
 @NoArgsConstructor
 public class RegisterRequest {
 
+    // th:field="*{fullName}" trong auth/register.html được Spring MVC bind vào trường này.
     @NotBlank(message = "Vui lòng nhập họ và tên")
     @Size(max = 100, message = "Họ và tên không vượt quá 100 ký tự")
     private String fullName;
@@ -29,6 +30,7 @@ public class RegisterRequest {
     private String email;
 
     @NotBlank(message = "Vui lòng xác minh email bằng mã đã gửi")
+    // AuthController đối chiếu mã với hash/hạn lưu trong HttpSession trước khi gọi AuthService.
     private String emailVerificationCode;
 
     @NotBlank(message = "Vui lòng nhập mật khẩu")

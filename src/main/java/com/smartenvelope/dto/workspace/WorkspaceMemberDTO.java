@@ -17,6 +17,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class WorkspaceMemberDTO {
 
+    // ID của Membership dùng trong URL đổi vai trò/xóa thành viên, khác với userId.
     private Long membershipId;
     private Long userId;
     private String username;
@@ -27,6 +28,7 @@ public class WorkspaceMemberDTO {
     private MembershipStatus status;
     private LocalDateTime joinedAt;
     private boolean isOwner;
+    // Chỉ điều khiển nút ở giao diện; WorkspaceService vẫn kiểm tra quyền ở request POST.
     private boolean canBeManaged;
     private boolean canBeRemoved;
 

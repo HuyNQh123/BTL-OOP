@@ -16,6 +16,7 @@ public class ProfileService {
 
     @Transactional
     public void updateProfile(ProfileUpdateRequest request) {
+        // Chỉ sửa hai trường mà ProfileUpdateRequest cho phép; email đi qua luồng xác minh riêng.
         User user = currentUserService.getCurrentUser();
         user.setFullName(request.fullName().trim());
         String phone = request.phone() == null ? null : request.phone().trim();

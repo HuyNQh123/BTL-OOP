@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
  * Phụ trách bởi: Thành viên 1.
  */
 public record UserDTO(Long id, String fullName, String email, Role role, UserStatus status, LocalDateTime createdAt) {
+    // DTO an toàn để hiển thị nếu cần; luồng admin hiện dùng AdminUserResponse thay cho lớp này.
     public UserDTO(User user) {
         this(user.getId(), user.getFullName(), user.getEmail(), user.getRole(), user.getStatus(), user.getCreatedAt());
     }

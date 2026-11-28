@@ -20,6 +20,7 @@ import java.time.LocalDateTime;
 @Table(name = "workspace_invitations")
 public class WorkspaceInvitation {
 
+    // Bản ghi lời mời độc lập với memberships; tạo tại WorkspaceInvitationService.inviteMember.
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -41,6 +42,7 @@ public class WorkspaceInvitation {
     private MemberRole role = MemberRole.VIEWER;
 
     @Column(name = "token", nullable = false, unique = true, length = 100)
+    // Link /invitations/join?token=... dùng token để tìm đúng lời mời.
     private String token;
 
     @Enumerated(EnumType.STRING)
@@ -91,6 +93,7 @@ public class WorkspaceInvitation {
     }
 
     public boolean canBeAccepted() {
+        // Service gọi lại khi POST chấp nhận; việc GET xem link không đủ để gia nhập.
         return status == InvitationStatus.PENDING && !isExpired();
     }
 

@@ -50,7 +50,7 @@ DB_PASSWORD=mat_khau_mysql_cua_ban
 
 ### 3. Khởi chạy ứng dụng
 
-**VS Code:** mở `SmartEnvelopeApplication.java` rồi bấm Run. Cấu hình trong `.vscode/launch.json` nạp biến môi trường từ `.env`.
+**VS Code:** mở `SmartEnvelopeApplication.java` rồi bấm Run. Đặt working directory là thư mục gốc dự án để ứng dụng đọc `.env`.
 
 **Windows Command Prompt (chạy từ terminal):**
 
@@ -58,9 +58,7 @@ DB_PASSWORD=mat_khau_mysql_cua_ban
 run.bat
 ```
 
-`run.bat` nạp biến trong `.env`, sau đó chạy `mvn spring-boot:run`. Có thể chạy trực tiếp `SmartEnvelopeApplication` trong IDE; cấu hình VS Code hiện tại dùng `.env` qua `.vscode/launch.json`.
-
-Lệnh `mvn spring-boot:run` chạy trực tiếp trong terminal **không tự đọc file `.env`**. Nếu dùng lệnh này, hãy khai báo biến môi trường trong terminal/Run Configuration trước.
+`run.bat` nạp biến trong `.env`, sau đó chạy `mvn spring-boot:run`. Ứng dụng cũng tự đọc `.env` ở thư mục gốc dự án, nên có thể chạy trực tiếp `SmartEnvelopeApplication` trong IDE hoặc dùng `mvn spring-boot:run` từ thư mục này.
 
 Khi log báo ứng dụng đã khởi động, mở [http://localhost:8080](http://localhost:8080), tạo tài khoản và đăng nhập. Nếu cổng 8080 đang bận, đổi `PORT` trong `.env`.
 

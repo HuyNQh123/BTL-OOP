@@ -17,6 +17,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class AdminUserResponse {
 
+    // Chỉ chứa dữ liệu cần hiện ở /admin/users/{id}; không có User.password.
     private Long id;
     private String username;
     private String fullName;
@@ -30,6 +31,7 @@ public class AdminUserResponse {
     private int workspaceCount;
 
     public AdminUserResponse(User user, int workspaceCount) {
+        // UserService.getUserDetail tạo DTO từ User và số Membership ACCEPTED.
         this.id = user.getId();
         this.username = user.getUsername();
         this.fullName = user.getFullName();

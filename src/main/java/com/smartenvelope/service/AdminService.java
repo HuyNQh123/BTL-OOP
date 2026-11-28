@@ -17,6 +17,8 @@ import java.util.List;
 public class AdminService {
     private final UserService userService;
     private final CategoryService categoryService;
+    // Lớp này chỉ ủy quyền; hiện AdminUserController gọi UserService trực tiếp.
+    // Các phương thức category chuyển tiếp sang CategoryService thuộc phần TV3.
     public Page<User> searchUsers(String keyword, Role role, UserStatus status, Pageable pageable) {
         return userService.searchUsers(keyword, role, status, pageable);
     }

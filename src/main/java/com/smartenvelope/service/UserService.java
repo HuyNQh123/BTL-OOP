@@ -61,6 +61,7 @@ public class UserService {
      */
     @Transactional
     public User register(RegisterRequest request) {
+        // AuthController đã kiểm tra DTO và mã email; kiểm tra lại trùng dữ liệu ngay trước khi ghi.
         // Kiểm tra khớp mật khẩu
         if (!request.getPassword().equals(request.getConfirmPassword())) {
             throw new IllegalArgumentException("Mật khẩu xác nhận không khớp");
@@ -95,6 +96,7 @@ public class UserService {
 
         User savedUser = userRepository.save(user);
 
+        // savedUser có ID do DB cấp; ID này được dùng làm owner_id và user_id ở các bảng sau.
         // 2. Tự động tạo Workspace cá nhân cho người dùng
         Workspace personalWorkspace = new Workspace(
                 "Quỹ cá nhân của " + savedUser.getFullName(),
@@ -113,6 +115,7 @@ public class UserService {
         );
         membershipRepository.save(membership);
 
+        // Cấu hình tài chính thuộc về User; BudgetService của TV2 sẽ đọc lại khi tạo kỳ ngân sách.
         // 4. Tạo cấu hình tài chính mặc định (ngày lương mùng 5, quy tắc 50/30/20, cảnh báo 80%)
         UserFinanceSettings defaultSettings = new UserFinanceSettings(
                 savedUser,
@@ -152,6 +155,7 @@ public class UserService {
      */
     @Transactional(readOnly = true)
     public Page<User> searchUsers(String keyword, Role role, UserStatus status, Pageable pageable) {
+        // AdminUserController truyền bộ lọc; UserRepository tạo truy vấn và trả về một trang kết quả.
         String cleanKeyword = (keyword != null && !keyword.trim().isEmpty()) ? keyword.trim() : null;
         return userRepository.findBySearchFilter(cleanKeyword, role, status, pageable);
     }
@@ -161,6 +165,7 @@ public class UserService {
      */
     @Transactional(readOnly = true)
     public AdminUserResponse getUserDetail(Long userId) {
+        // DTO chỉ lấy trường cần hiển thị, không đưa password hash của Entity ra trang admin.
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy người dùng với ID: " + userId));
         List<Membership> memberships = membershipRepository.findByUserIdAndStatus(userId, MembershipStatus.ACCEPTED);
@@ -176,6 +181,7 @@ public class UserService {
      */
     @Transactional
     public void lockUser(Long targetUserId, Long currentAdminId) {
+        // Đổi status thay vì xóa User để dữ liệu quỹ và giao dịch vẫn còn nguyên.
         if (targetUserId == null) {
             throw new IllegalArgumentException("ID người dùng không được để trống");
         }
@@ -203,6 +209,7 @@ public class UserService {
      */
     @Transactional
     public void unlockUser(Long targetUserId, Long currentAdminId) {
+        // currentAdminId được controller truyền vào để cùng chữ ký với lockUser; hiện không dùng ở đây.
         if (targetUserId == null) {
             throw new IllegalArgumentException("ID người dùng không được để trống");
         }

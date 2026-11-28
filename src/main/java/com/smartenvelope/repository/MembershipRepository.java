@@ -24,6 +24,7 @@ public interface MembershipRepository extends JpaRepository<Membership, Long> {
 
     Optional<Membership> findByWorkspaceIdAndUserId(Long workspaceId, Long userId);
 
+    // Đây là kiểm tra quyền nền tảng của WorkspaceContextService và WorkspaceService.
     Optional<Membership> findByWorkspaceIdAndUserIdAndStatus(Long workspaceId, Long userId,
             MembershipStatus status);
 
@@ -34,6 +35,7 @@ public interface MembershipRepository extends JpaRepository<Membership, Long> {
 
     long countByWorkspaceIdAndStatus(Long workspaceId, MembershipStatus status);
 
+    // Dùng để ngăn hạ quyền/xóa OWNER cuối cùng của quỹ.
     long countByWorkspaceIdAndRoleAndStatus(Long workspaceId, MemberRole role,
             MembershipStatus status);
 }

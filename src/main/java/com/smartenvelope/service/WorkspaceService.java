@@ -50,6 +50,7 @@ public class WorkspaceService {
      * (Membership ACCEPTED).
      */
     public List<WorkspaceSummaryDTO> getUserWorkspaces(Long userId) {
+        // Trang /workspaces dùng DTO để hiện tên quỹ, vai trò, số thành viên và quỹ đang chọn.
         if (userId == null) {
             return List.of();
         }
@@ -86,6 +87,7 @@ public class WorkspaceService {
      * dùng.
      */
     public Workspace getWorkspaceByIdAndCheckAccess(Long workspaceId, Long userId) {
+        // Kiểm tra cả sự tồn tại của quỹ lẫn Membership ACCEPTED trước khi trả Entity.
         Workspace workspace = workspaceRepository.findById(workspaceId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Không tìm thấy Quỹ tài chính với ID: " + workspaceId));
@@ -107,6 +109,7 @@ public class WorkspaceService {
      */
     @Transactional
     public Workspace createSharedWorkspace(WorkspaceCreateRequest request, User creator) {
+        // Một transaction tạo quỹ SHARED và quyền OWNER; nếu lưu thất bại thì DB hoàn tác cùng nhau.
         if (creator == null) {
             throw new AccessDeniedException("Vui lòng đăng nhập để tạo Quỹ tài chính.");
         }
@@ -140,6 +143,7 @@ public class WorkspaceService {
     @Transactional
     public Workspace updateWorkspace(Long workspaceId, WorkspaceUpdateRequest request,
             Long userId) {
+        // Quyền chỉnh sửa gắn với membership của quỹ này, không dựa vào Role.ADMIN/USER toàn hệ thống.
         Workspace workspace = getWorkspaceByIdAndCheckAccess(workspaceId, userId);
         MemberRole role = getUserRoleInWorkspace(workspaceId, userId);
 
@@ -163,6 +167,7 @@ public class WorkspaceService {
      * Lấy danh sách thành viên trong Workspace kèm trạng thái và quyền quản lý.
      */
     public List<WorkspaceMemberDTO> getWorkspaceMembers(Long workspaceId, Long currentUserId) {
+        // Các cờ canBeManaged/canBeRemoved điều khiển nút ở detail.html; hàm ghi vẫn kiểm tra lại quyền.
         getWorkspaceByIdAndCheckAccess(workspaceId, currentUserId);
         MemberRole currentUserRole = getUserRoleInWorkspace(workspaceId, currentUserId);
 
@@ -206,6 +211,7 @@ public class WorkspaceService {
     @Transactional
     public void updateMemberRole(Long workspaceId, Long targetMembershipId, MemberRole newRole,
             Long currentUserId) {
+        // Không sửa bản ghi theo membershipId nếu nó thuộc quỹ khác, kể cả URL đã bị sửa thủ công.
         Workspace workspace = getWorkspaceByIdAndCheckAccess(workspaceId, currentUserId);
         MemberRole currentUserRole = getUserRoleInWorkspace(workspaceId, currentUserId);
 
@@ -238,6 +244,7 @@ public class WorkspaceService {
 
         if (currentUserRole == MemberRole.OWNER) {
             // Nếu OWNER chuyển quyền sở hữu cho người khác
+            // Cập nhật cả memberships.role và workspaces.owner_id để hai cách biểu diễn chủ quỹ khớp nhau.
             if (newRole == MemberRole.OWNER
                     && !Objects.equals(targetMembership.getUser().getId(), currentUserId)) {
                 // 1. Chuyển OWNER cũ thành MANAGER
@@ -286,6 +293,7 @@ public class WorkspaceService {
      */
     @Transactional
     public void removeMember(Long workspaceId, Long targetMembershipId, Long currentUserId) {
+        // OWNER quản lý người khác; MANAGER chỉ xóa WRITER/VIEWER; không xóa OWNER cuối cùng.
         getWorkspaceByIdAndCheckAccess(workspaceId, currentUserId);
         MemberRole currentUserRole = getUserRoleInWorkspace(workspaceId, currentUserId);
 
@@ -323,8 +331,8 @@ public class WorkspaceService {
             throw new AccessDeniedException("Bạn không có quyền xóa thành viên khỏi Quỹ.");
         }
 
-        // Nếu thành viên bị xóa đang chọn Workspace này trong Session, tự động
-        // fallback
+        // Hàm dưới chỉ xử lý session của người đang gửi request; session của người bị xóa
+        // sẽ tự kiểm tra lại Membership và fallback ở lần gọi getCurrentWorkspaceId() sau.
         handleSessionFallbackIfActive(workspaceId, targetMembership.getUser().getId());
     }
 
@@ -333,6 +341,7 @@ public class WorkspaceService {
      */
     @Transactional
     public void leaveWorkspace(Long workspaceId, Long currentUserId) {
+        // Người rời quỹ tự xóa Membership của mình; quỹ cá nhân không được rời.
         Workspace workspace = getWorkspaceByIdAndCheckAccess(workspaceId, currentUserId);
 
         Membership myMembership = membershipRepository
@@ -368,6 +377,7 @@ public class WorkspaceService {
      */
     @Transactional
     public void deleteWorkspace(Long workspaceId, Long currentUserId) {
+        // Chỉ xóa SHARED bởi OWNER và chỉ khi quỹ không còn tài khoản tiền liên kết.
         Workspace workspace = workspaceRepository.findById(workspaceId).orElseThrow(
                 () -> new ResourceNotFoundException("Không tìm thấy Quỹ tài chính cần xóa."));
 

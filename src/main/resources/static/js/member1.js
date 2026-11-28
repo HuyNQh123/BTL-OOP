@@ -17,6 +17,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
     document.querySelectorAll('[data-password-toggle]').forEach(function (button) {
+        // Chỉ đổi kiểu hiển thị input; mật khẩu vẫn được xử lý bởi Spring Security khi submit.
         button.addEventListener('click', function () {
             const input = document.getElementById(button.dataset.passwordToggle);
             if (!input) return;
@@ -30,6 +31,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     const busyButtons = new Map();
+    // data-submit-feedback trong các form TV1 chỉ hiện trạng thái đang gửi, không gọi API riêng.
     document.querySelectorAll('form[data-submit-feedback]').forEach(function (form) {
         form.addEventListener('submit', function (event) {
             if (event.defaultPrevented) return;

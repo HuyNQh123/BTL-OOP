@@ -18,6 +18,7 @@ import java.time.LocalDateTime;
 @Table(name = "workspaces")
 public class Workspace {
 
+    // Một User có thể sở hữu nhiều Workspace, nhưng quyền truy cập vẫn dựa vào Membership.
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -27,6 +28,7 @@ public class Workspace {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "type", nullable = false, length = 20)
+    // PERSONAL được tạo lúc đăng ký; SHARED được tạo qua /workspaces/create.
     private WorkspaceType type = WorkspaceType.PERSONAL;
 
     @Column(name = "description", length = 255)
@@ -34,6 +36,7 @@ public class Workspace {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id", nullable = false)
+    // Khi chuyển OWNER, WorkspaceService đổi cả owner_id và các Membership.role liên quan.
     private User owner;
 
     @Column(name = "created_at", nullable = false, updatable = false)

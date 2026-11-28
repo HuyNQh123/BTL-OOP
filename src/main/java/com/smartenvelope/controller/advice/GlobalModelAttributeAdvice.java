@@ -42,6 +42,7 @@ public class GlobalModelAttributeAdvice {
 
     @ModelAttribute("currentUser")
     public User currentUser() {
+        // Thymeleaf nhận currentUser ở mọi trang MVC mà controller không phải addAttribute lại.
         if (!currentUserService.isAuthenticated()) {
             return null;
         }
@@ -54,6 +55,7 @@ public class GlobalModelAttributeAdvice {
 
     @ModelAttribute("currentWorkspace")
     public Workspace currentWorkspace() {
+        // Header dùng tên quỹ hiện tại; WorkspaceContextService kiểm tra lại session trước khi trả về.
         if (!currentUserService.isAuthenticated()) {
             return null;
         }
@@ -78,6 +80,7 @@ public class GlobalModelAttributeAdvice {
 
     @ModelAttribute("availableWorkspaces")
     public List<Workspace> availableWorkspaces() {
+        // Dropdown đổi quỹ chỉ chứa các quỹ có Membership ACCEPTED của người đăng nhập.
         if (!currentUserService.isAuthenticated()) {
             return Collections.emptyList();
         }
@@ -90,6 +93,7 @@ public class GlobalModelAttributeAdvice {
 
     @ModelAttribute("unreadNotificationCount")
     public long unreadNotificationCount() {
+        // Chỉ số thông báo thuộc AlertService của TV4, được thêm chung vào header.
         if (!currentUserService.isAuthenticated()) {
             return 0;
         }

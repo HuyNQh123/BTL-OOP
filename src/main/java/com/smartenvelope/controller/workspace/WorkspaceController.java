@@ -47,6 +47,7 @@ public class WorkspaceController {
      */
     @GetMapping
     public String index(Model model) {
+        // Hai danh sách khác nhau: quỹ đã có Membership ACCEPTED và lời mời PENDING gửi tới email hiện tại.
         User currentUser = currentUserService.getCurrentUser();
         List<WorkspaceSummaryDTO> workspaces = workspaceService.getUserWorkspaces(currentUser.getId());
         List<WorkspaceInvitation> pendingInvitations = invitationService.getPendingInvitationsForEmail(currentUser.getEmail());
@@ -74,6 +75,7 @@ public class WorkspaceController {
     public String create(@Valid @ModelAttribute("workspaceForm") WorkspaceCreateRequest request,
                          BindingResult bindingResult,
                          RedirectAttributes redirectAttributes) {
+        // Tên/mô tả được kiểm tra trong DTO trước khi WorkspaceService tạo SHARED + OWNER.
         if (bindingResult.hasErrors()) {
             return "workspaces/create";
         }
@@ -99,6 +101,7 @@ public class WorkspaceController {
     public String detail(@PathVariable("id") Long workspaceId, Model model, RedirectAttributes redirectAttributes) {
         try {
             User currentUser = currentUserService.getCurrentUser();
+            // Kiểm tra Membership ACCEPTED trước khi nạp thành viên; URL /{id} không tự cấp quyền xem.
             Workspace workspace = workspaceService.getWorkspaceByIdAndCheckAccess(workspaceId, currentUser.getId());
             MemberRole currentUserRole = workspaceService.getUserRoleInWorkspace(workspaceId, currentUser.getId());
             List<WorkspaceMemberDTO> members = workspaceService.getWorkspaceMembers(workspaceId, currentUser.getId());
@@ -132,6 +135,7 @@ public class WorkspaceController {
                        @Valid @ModelAttribute("updateForm") WorkspaceUpdateRequest request,
                        BindingResult bindingResult,
                        RedirectAttributes redirectAttributes) {
+        // Form chỉ gợi ý thao tác hợp lệ; service vẫn kiểm tra OWNER/MANAGER ở phía server.
         if (bindingResult.hasErrors()) {
             redirectAttributes.addFlashAttribute("errorMessage", "Tên Quỹ không hợp lệ.");
             return "redirect:/workspaces/" + workspaceId;
@@ -201,6 +205,7 @@ public class WorkspaceController {
                                    @PathVariable("membershipId") Long membershipId,
                                    @RequestParam("role") MemberRole role,
                                    RedirectAttributes redirectAttributes) {
+        // membershipId xác định bản ghi cần sửa; service kiểm tra nó thuộc đúng workspaceId.
         try {
             User currentUser = currentUserService.getCurrentUser();
             workspaceService.updateMemberRole(workspaceId, membershipId, role, currentUser.getId());
@@ -223,6 +228,7 @@ public class WorkspaceController {
     public String removeMember(@PathVariable("id") Long workspaceId,
                                @PathVariable("membershipId") Long membershipId,
                                RedirectAttributes redirectAttributes) {
+        // Quyền xóa và ràng buộc OWNER cuối cùng đều nằm trong WorkspaceService.removeMember.
         try {
             User currentUser = currentUserService.getCurrentUser();
             workspaceService.removeMember(workspaceId, membershipId, currentUser.getId());

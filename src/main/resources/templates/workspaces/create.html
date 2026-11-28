@@ -15,6 +15,7 @@
                 </div>
             </div>
             <section class="member-section form-section">
+                <!-- workspaceForm là WorkspaceCreateRequest; service sẽ tạo SHARED và Membership OWNER. -->
                 <form th:action="@{/workspaces/create}" th:object="${workspaceForm}" method="post" data-submit-feedback>
                     <div class="mb-3">
                         <label for="name" class="form-label">

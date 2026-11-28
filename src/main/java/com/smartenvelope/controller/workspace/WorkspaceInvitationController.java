@@ -40,6 +40,7 @@ public class WorkspaceInvitationController {
                                @Valid @ModelAttribute("inviteForm") WorkspaceInviteRequest request,
                                BindingResult bindingResult,
                                RedirectAttributes redirectAttributes) {
+        // Form detail.html gửi email + role; service kiểm tra quyền người mời và lời mời trùng.
         if (bindingResult.hasErrors()) {
             redirectAttributes.addFlashAttribute("errorMessage", "Email không hợp lệ.");
             return "redirect:/workspaces/" + workspaceId;
@@ -68,6 +69,7 @@ public class WorkspaceInvitationController {
     public String cancelInvitation(@PathVariable("id") Long workspaceId,
                                    @PathVariable("invitationId") Long invitationId,
                                    RedirectAttributes redirectAttributes) {
+        // Service tìm lời mời bằng invitationId rồi kiểm tra quyền trên quỹ của lời mời đó.
         try {
             User currentUser = currentUserService.getCurrentUser();
             invitationService.cancelInvitation(invitationId, currentUser.getId());
@@ -99,6 +101,7 @@ public class WorkspaceInvitationController {
     public String joinByToken(@RequestParam(name = "token", required = false) String token,
                               Model model,
                               RedirectAttributes redirectAttributes) {
+        // GET chỉ hiển thị thông tin; POST chấp nhận mới kiểm tra hạn và tạo Membership.
         if (token == null || token.isBlank()) {
             redirectAttributes.addFlashAttribute("errorMessage", "Đường dẫn lời mời không hợp lệ hoặc thiếu mã token.");
             return "redirect:/workspaces";
@@ -124,6 +127,7 @@ public class WorkspaceInvitationController {
     @PostMapping("/invitations/{id}/accept")
     public String acceptInvitation(@PathVariable("id") Long invitationId,
                                    RedirectAttributes redirectAttributes) {
+        // Chấp nhận từ danh sách lời mời; service đối chiếu email người đăng nhập với email được mời.
         try {
             User currentUser = currentUserService.getCurrentUser();
             invitationService.acceptInvitation(invitationId, currentUser);
@@ -145,6 +149,7 @@ public class WorkspaceInvitationController {
     @PostMapping("/invitations/join/accept")
     public String acceptJoinToken(@RequestParam("token") String token,
                                   RedirectAttributes redirectAttributes) {
+        // Cùng nghiệp vụ acceptInvitation nhưng tra lời mời bằng token trong link email.
         try {
             User currentUser = currentUserService.getCurrentUser();
             invitationService.acceptInvitationByToken(token, currentUser);

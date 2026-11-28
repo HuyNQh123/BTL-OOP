@@ -37,11 +37,13 @@ public class SecurityConfig {
 
     @Bean
     public PasswordEncoder passwordEncoder() {
+        // UserService dùng bean này để mã hóa lúc đăng ký; provider dùng lại để so lúc đăng nhập.
         return new BCryptPasswordEncoder();
     }
 
     @Bean
     public DaoAuthenticationProvider authenticationProvider() {
+        // POST /login được Spring Security xử lý và gọi CustomUserDetailsService, không qua AuthController.
         DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider(userDetailsService);
         authProvider.setPasswordEncoder(passwordEncoder());
         return authProvider;
@@ -78,6 +80,7 @@ public class SecurityConfig {
                     "/error/**"
                 ).permitAll()
                 // Khu vực quản trị hệ thống dành riêng cho ADMIN
+                // hasRole("ADMIN") khớp với authority ROLE_ADMIN do CustomUserDetailsService tạo.
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 // Tất cả các chức năng nghiệp vụ còn lại bắt buộc phải đăng nhập
                 .anyRequest().authenticated()
@@ -86,6 +89,7 @@ public class SecurityConfig {
             .formLogin(form -> form
                 .loginPage("/login")
                 .loginProcessingUrl("/login")
+                // Hai tên tham số này phải khớp name của input trong templates/auth/login.html.
                 .usernameParameter("email")
                 .passwordParameter("password")
                 .successHandler(notificationEmailSuccessHandler)

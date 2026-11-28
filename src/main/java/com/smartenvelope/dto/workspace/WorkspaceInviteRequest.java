@@ -17,11 +17,13 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class WorkspaceInviteRequest {
 
+    // Email là người nhận lời mời, không phải userId; tài khoản có thể chưa tồn tại.
     @NotBlank(message = "Địa chỉ email không được để trống")
     @Email(message = "Email không đúng định dạng hợp lệ")
     private String email;
 
     @NotNull(message = "Vai trò không được để trống")
+    // Đây là quyền dự kiến; chỉ thành Membership.role sau khi người nhận chấp nhận.
     private MemberRole role = MemberRole.VIEWER;
 
     public WorkspaceInviteRequest(String email, MemberRole role) {

@@ -14,6 +14,7 @@ import java.util.Optional;
  */
 public interface WorkspaceInvitationRepository extends JpaRepository<WorkspaceInvitation, Long> {
 
+    // Link email tìm lời mời theo token; service vẫn kiểm tra email người đăng nhập và hạn dùng.
     Optional<WorkspaceInvitation> findByToken(String token);
 
     List<WorkspaceInvitation> findByEmailAndStatusOrderByCreatedAtDesc(String email,
@@ -27,6 +28,7 @@ public interface WorkspaceInvitationRepository extends JpaRepository<WorkspaceIn
     Optional<WorkspaceInvitation> findByWorkspaceIdAndEmailAndStatus(Long workspaceId, String email,
             InvitationStatus status);
 
+    // Chặn lời mời PENDING còn hiệu lực bị trùng cho cùng quỹ và email.
     boolean existsByWorkspaceIdAndEmailAndStatusAndExpiresAtAfter(Long workspaceId, String email,
             InvitationStatus status, LocalDateTime now);
 }

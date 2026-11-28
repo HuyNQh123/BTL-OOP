@@ -15,6 +15,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class WorkspaceUpdateRequest {
 
+    // Form sửa chỉ nhận tên/mô tả; quyền OWNER/MANAGER được kiểm tra trong WorkspaceService.
     @NotBlank(message = "Tên Quỹ tài chính không được để trống")
     @Size(max = 100, message = "Tên Quỹ không được vượt quá 100 ký tự")
     private String name;

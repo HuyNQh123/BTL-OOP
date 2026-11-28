@@ -20,6 +20,7 @@
                     </a>
                 </div>
             </div>
+            <!-- pendingInvitations là lời mời PENDING theo email, chưa phải quỹ đã tham gia. -->
             <section th:if="${not #lists.isEmpty(pendingInvitations)}" class="member-section" aria-labelledby="pending-title">
                 <h2 id="pending-title">
                     Lời mời đang chờ
@@ -39,6 +40,7 @@
                 </a>
             </section>
             <div class="workspace-list" th:unless="${#lists.isEmpty(workspaces)}">
+                <!-- Mỗi ws là WorkspaceSummaryDTO từ WorkspaceService.getUserWorkspaces(). -->
                 <section class="workspace-row" th:each="ws : ${workspaces}">
                     <div class="workspace-copy">
                         <div class="inline-meta">
@@ -72,6 +74,7 @@
                         <a th:href="@{/workspaces/{id}(id=${ws.id})}" class="btn btn-outline-secondary">
                             Thông tin và thành viên
                         </a>
+                        <!-- Chỉ gửi ID; WorkspaceContextService kiểm tra lại Membership ACCEPTED trước khi đổi session. -->
                         <form th:unless="${ws.current}" th:action="@{/workspace/switch}" method="post">
                             <input type="hidden" name="workspaceId" th:value="${ws.id}">
                             <button type="submit" class="btn btn-primary">

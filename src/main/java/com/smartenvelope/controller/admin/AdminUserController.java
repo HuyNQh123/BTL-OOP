@@ -44,6 +44,7 @@ public class AdminUserController {
                             @RequestParam(value = "status", required = false) UserStatus status,
                             @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.ASC) Pageable pageable,
                             Model model) {
+        // UserService chuyển bộ lọc xuống UserRepository; Page chứa cả dữ liệu và tổng số trang.
         Page<User> usersPage = userService.searchUsers(keyword, role, status, pageable);
 
         model.addAttribute("usersPage", usersPage);
@@ -62,6 +63,7 @@ public class AdminUserController {
      */
     @GetMapping("/{id}")
     public String viewUserDetail(@PathVariable("id") Long id, Model model) {
+        // AdminUserResponse loại các trường xác thực nhạy cảm khỏi dữ liệu hiển thị.
         AdminUserResponse userDetail = userService.getUserDetail(id);
         model.addAttribute("userDetail", userDetail);
         model.addAttribute("currentAdminId", currentUserService.getCurrentUserId());
@@ -74,6 +76,7 @@ public class AdminUserController {
     @PostMapping("/{id}/lock")
     public String lockUser(@PathVariable("id") Long id,
                            RedirectAttributes redirectAttributes) {
+        // ID người thao tác lấy từ phiên đăng nhập để UserService chặn tự khóa và admin cuối cùng.
         try {
             Long currentAdminId = currentUserService.getCurrentUserId();
             userService.lockUser(id, currentAdminId);
@@ -92,6 +95,7 @@ public class AdminUserController {
     @PostMapping("/{id}/unlock")
     public String unlockUser(@PathVariable("id") Long id,
                              RedirectAttributes redirectAttributes) {
+        // Flash attribute được giữ qua redirect để trang /admin/users hiện thông báo kết quả.
         try {
             Long currentAdminId = currentUserService.getCurrentUserId();
             userService.unlockUser(id, currentAdminId);

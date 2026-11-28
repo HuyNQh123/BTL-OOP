@@ -15,6 +15,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class WorkspaceCreateRequest {
 
+    // Form /workspaces/create bind name/description vào DTO; WorkspaceService quyết định type=SHARED.
     @NotBlank(message = "Tên Quỹ tài chính không được để trống")
     @Size(max = 100, message = "Tên Quỹ không được vượt quá 100 ký tự")
     private String name;

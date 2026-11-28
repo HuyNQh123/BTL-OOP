@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/resources :: head('Lịch sử nạp/rút')}"></head>
+<body>
+<div class="d-flex">
+    <div th:replace="~{fragments/sidebar :: sidebar('savings')}"></div>
+    <main class="flex-grow-1 p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3 gap-3">
+            <div>
+                <h2 class="mb-1">Lịch sử nạp/rút</h2>
+                <p class="text-muted mb-0" th:text="${goal.name}"></p>
+            </div>
+            <a th:href="@{/savings}" class="btn btn-outline-secondary">Quay lại mục tiêu</a>
+        </div>
+        <div th:if="${#lists.isEmpty(entries)}" class="card border-0 shadow-sm p-4">
+            <p class="text-muted mb-0">Mục tiêu này chưa có lần nạp hoặc rút nào.</p>
+        </div>
+        <div th:unless="${#lists.isEmpty(entries)}" class="card border-0 shadow-sm">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                    <tr><th scope="col">Thời gian</th><th scope="col">Thao tác</th><th scope="col" class="text-end">Số tiền</th><th scope="col">Phong bì</th><th scope="col">Ghi chú</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="entry : ${entries}">
+                        <td th:text="${#temporals.format(entry.createdAt, 'dd/MM/yyyy HH:mm')}"></td>
+                        <td th:text="${entry.action}"></td>
+                        <td class="text-end fw-semibold" th:classappend="${entry.withdrawal} ? 'text-danger' : 'text-success'"
+                            th:text="|${entry.withdrawal ? '- ' : '+ '}${#numbers.formatDecimal(entry.amount, 0, 'COMMA', 0, 'POINT')} ₫|"></td>
+                        <td th:text="${entry.envelope}"></td>
+                        <td th:text="${entry.note != null ? entry.note : '—'}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+<div th:replace="~{fragments/footer :: footer}"></div>
+<th:block th:replace="~{fragments/resources :: scripts}"></th:block>
+</body>
+</html>

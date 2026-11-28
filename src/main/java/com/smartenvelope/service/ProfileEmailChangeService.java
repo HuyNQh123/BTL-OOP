@@ -31,6 +31,7 @@ public class ProfileEmailChangeService {
     private final EmailService emailService;
 
     public void sendCode(String email, HttpSession session) {
+        // Gửi mã cho địa chỉ mới và lưu hash trong session; User.email vẫn là email cũ.
         String normalizedEmail = normalizeEmail(email);
         User user = currentUserService.getCurrentUser();
         if (normalizedEmail.equalsIgnoreCase(user.getEmail())) {
@@ -63,6 +64,7 @@ public class ProfileEmailChangeService {
 
     @Transactional
     public boolean verifyAndUpdateEmail(String code, HttpSession session) {
+        // Controller gọi khi người dùng gửi mã; kiểm tra hạn và số lần thử trước khi ghi DB.
         Object pendingEmail = session.getAttribute(EMAIL_KEY);
         Object expectedHash = session.getAttribute(HASH_KEY);
         Object expiry = session.getAttribute(EXPIRES_KEY);
@@ -88,6 +90,7 @@ public class ProfileEmailChangeService {
         }
 
         User user = currentUserService.getCurrentUser();
+        // Kiểm tra lại trùng email vì một tài khoản khác có thể đăng ký trong lúc chờ mã.
         if (userRepository.existsByEmail(newEmail)) {
             clear(session);
             throw new IllegalArgumentException("Email này đã được một tài khoản khác sử dụng.");
@@ -95,6 +98,7 @@ public class ProfileEmailChangeService {
 
         String oldEmail = user.getEmail();
         user.setEmail(newEmail);
+        // Nếu email thông báo đang theo email tài khoản cũ, chuyển nó sang địa chỉ vừa xác minh.
         if (user.isNotificationEmailVerified() && oldEmail.equalsIgnoreCase(user.getNotificationEmail())) {
             user.setNotificationEmail(newEmail);
         }

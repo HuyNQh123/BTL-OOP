@@ -40,6 +40,7 @@ public class WorkspaceContextController {
     public String switchWorkspace(@RequestParam(name = "workspaceId", required = false) Long workspaceId,
             HttpServletRequest request,
             RedirectAttributes redirectAttributes) {
+        // ID từ form chỉ là yêu cầu; setCurrentWorkspaceId kiểm tra quỹ tồn tại và membership ACCEPTED.
         if (workspaceId == null) {
             redirectAttributes.addFlashAttribute("errorMessage", "Vui lòng chọn một Quỹ tài chính hợp lệ.");
             return determineRedirectUrl(request);
@@ -62,10 +63,11 @@ public class WorkspaceContextController {
     }
 
     /**
-     * Xác định URL chuyển hướng an toàn dựa vào Header Referer.
-     * Ngăn chặn vòng lặp chuyển hướng và open-redirect vulnerabilities.
+     * Chọn nơi quay lại dựa trên Referer và bỏ qua vài URL có thể gây vòng lặp.
+     * Hàm hiện chưa kiểm tra Referer có cùng origin, nên không xem nó là URL đã được xác thực.
      */
     private String determineRedirectUrl(HttpServletRequest request) {
+        // Sau khi đổi quỹ, quay về Referer nếu không nằm trong các đường dẫn bị loại trừ.
         String referer = request.getHeader("Referer");
         if (referer != null && !referer.isBlank()
                 && !referer.contains("/workspace/switch")

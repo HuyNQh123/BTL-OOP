@@ -17,6 +17,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class WorkspaceSummaryDTO {
 
+    // WorkspaceService kết hợp Workspace + Membership + số thành viên để render một dòng /workspaces.
     private Long id;
     private String name;
     private WorkspaceType type;

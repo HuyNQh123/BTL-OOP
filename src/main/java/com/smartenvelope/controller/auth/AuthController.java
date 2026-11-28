@@ -104,6 +104,7 @@ public class AuthController {
 
     @PostMapping("/register/send-code")
     public ResponseEntity<String> sendRegistrationEmailCode(@RequestParam String email, HttpSession session) {
+        // JavaScript ở auth/register.html gọi URL này trước khi gửi form đăng ký chính.
         if (authService.existsByEmail(email)) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body("Email này đã được sử dụng.");
         }
@@ -127,6 +128,7 @@ public class AuthController {
                                  RedirectAttributes redirectAttributes,
                                  HttpSession session) {
 
+        // @Valid kiểm tra annotation trong RegisterRequest; BindingResult giữ lỗi cho th:errors của form.
         // 1. Kiểm tra xác nhận mật khẩu
         if (request.getPassword() != null && request.getConfirmPassword() != null
                 && !request.getPassword().equals(request.getConfirmPassword())) {
@@ -156,6 +158,7 @@ public class AuthController {
         }
 
         try {
+            // AuthService chuyển tiếp sang UserService.register để lưu 4 bản ghi trong cùng transaction.
             authService.register(request);
             emailVerificationService.clear(session);
             redirectAttributes.addFlashAttribute("successMessage", 

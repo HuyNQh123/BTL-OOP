@@ -21,6 +21,7 @@ import java.time.LocalDateTime;
 })
 public class Membership {
 
+    // Một cặp (workspace_id, user_id) chỉ có một Membership; lời mời chưa phải Membership.
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -35,10 +36,12 @@ public class Membership {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false, length = 20)
+    // Quyền trong riêng Workspace này: OWNER, MANAGER, WRITER hoặc VIEWER.
     private MemberRole role = MemberRole.VIEWER;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
+    // WorkspaceContextService chỉ cho truy cập khi status=ACCEPTED.
     private MembershipStatus status = MembershipStatus.PENDING;
 
     @Column(name = "joined_at", nullable = false, updatable = false)

@@ -28,6 +28,7 @@
                     Xem quỹ của bạn
                 </a>
             </section>
+            <!-- Fragment này tạo form accept/decline theo ID; cả hai đều vào WorkspaceInvitationController. -->
             <section class="member-section" th:unless="${#lists.isEmpty(invitations)}">
                 <div th:replace="~{fragments/member-ui :: invitationList(${invitations})}">
                 </div>

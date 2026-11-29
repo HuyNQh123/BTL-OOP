@@ -10,22 +10,25 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
-/** Sends application notifications and workspace invitations by email when SMTP is configured. */
+/** Sends application emails through Brevo HTTPS or the existing SMTP configuration. */
 @Service
 public class EmailService {
 
     private static final Logger log = LoggerFactory.getLogger(EmailService.class);
 
     private final ObjectProvider<JavaMailSender> mailSenderProvider;
+    private final BrevoEmailClient brevoEmailClient;
     private final String smtpHost;
     private final String fromAddress;
     private final String baseUrl;
 
     public EmailService(ObjectProvider<JavaMailSender> mailSenderProvider,
+            BrevoEmailClient brevoEmailClient,
             @Value("${spring.mail.host:}") String smtpHost,
             @Value("${app.mail.from:}") String fromAddress,
             @Value("${app.base-url:http://localhost:8080}") String baseUrl) {
         this.mailSenderProvider = mailSenderProvider;
+        this.brevoEmailClient = brevoEmailClient;
         this.smtpHost = smtpHost;
         this.fromAddress = fromAddress;
         this.baseUrl = baseUrl;
@@ -49,8 +52,8 @@ public class EmailService {
         send(recipient.getNotificationEmail(), notification.getTitle(), body);
     }
 
-    public boolean isSmtpConfigured() {
-        return smtpHost != null && !smtpHost.isBlank();
+    public boolean isEmailConfigured() {
+        return brevoEmailClient.isConfigured() || (smtpHost != null && !smtpHost.isBlank());
     }
 
     public boolean sendNotificationEmailVerificationCode(String toEmail, String code) {
@@ -75,6 +78,9 @@ public class EmailService {
     private boolean send(String toEmail, String subject, String body) {
         if (toEmail == null || toEmail.isBlank()) {
             return false;
+        }
+        if (brevoEmailClient.isConfigured()) {
+            return brevoEmailClient.send(toEmail, subject, body);
         }
         if (smtpHost == null || smtpHost.isBlank()) {
             log.info("Chưa cấu hình SMTP; bỏ qua gửi email tới {}. Thêm SMTP_HOST và thông tin SMTP vào .env.",

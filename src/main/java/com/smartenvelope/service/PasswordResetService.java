@@ -30,7 +30,7 @@ public class PasswordResetService {
         if (sent instanceof Long previous && previous > now - 60) throw new IllegalArgumentException("Vui lòng đợi 60 giây trước khi thử lại.");
         session.setAttribute(PREFIX + "sent", now);
         var user = users.findByEmailIgnoreCase(normalized).orElse(null);
-        if (user == null || !emailService.isSmtpConfigured()) return;
+        if (user == null || !emailService.isEmailConfigured()) return;
         String code = "%06d".formatted(RANDOM.nextInt(1_000_000));
         session.setAttribute(PREFIX + "email", normalized);
         session.setAttribute(PREFIX + "hash", hash(code));

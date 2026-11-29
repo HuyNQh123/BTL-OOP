@@ -33,8 +33,8 @@ public class NotificationEmailVerificationService {
     @Transactional
     public void sendCode(String email) {
         String normalizedEmail = normalizeGmail(email);
-        if (!emailService.isSmtpConfigured()) {
-            throw new IllegalStateException("Chưa cấu hình máy chủ gửi email (SMTP). Hãy cấu hình SMTP trước.");
+        if (!emailService.isEmailConfigured()) {
+            throw new IllegalStateException("Chưa cấu hình dịch vụ gửi email.");
         }
 
         User user = currentUserService.getCurrentUser();
@@ -58,7 +58,7 @@ public class NotificationEmailVerificationService {
         userRepository.save(user);
 
         if (!emailService.sendNotificationEmailVerificationCode(normalizedEmail, code)) {
-            throw new IllegalStateException("Không gửi được mã xác minh. Hãy kiểm tra cấu hình SMTP rồi thử lại.");
+            throw new IllegalStateException("Không gửi được mã xác minh. Hãy kiểm tra cấu hình email rồi thử lại.");
         }
     }
 

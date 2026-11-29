@@ -40,8 +40,8 @@ public class ProfileEmailChangeService {
         if (userRepository.existsByEmail(normalizedEmail)) {
             throw new IllegalArgumentException("Email này đã được một tài khoản khác sử dụng.");
         }
-        if (!emailService.isSmtpConfigured()) {
-            throw new IllegalStateException("Chưa cấu hình SMTP để gửi mã xác minh.");
+        if (!emailService.isEmailConfigured()) {
+            throw new IllegalStateException("Chưa cấu hình dịch vụ gửi mã xác minh email.");
         }
 
         long now = Instant.now().getEpochSecond();
@@ -58,7 +58,7 @@ public class ProfileEmailChangeService {
         session.setAttribute(ATTEMPTS_KEY, 0);
         if (!emailService.sendNotificationEmailVerificationCode(normalizedEmail, code)) {
             clear(session);
-            throw new IllegalStateException("Không gửi được mã xác minh. Hãy kiểm tra cấu hình SMTP rồi thử lại.");
+            throw new IllegalStateException("Không gửi được mã xác minh. Hãy kiểm tra cấu hình email rồi thử lại.");
         }
     }
 

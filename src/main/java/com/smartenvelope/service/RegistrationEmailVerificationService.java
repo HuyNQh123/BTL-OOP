@@ -31,8 +31,8 @@ public class RegistrationEmailVerificationService {
     public void sendCode(String email, HttpSession session) {
         // Mã gắn với email đã chuẩn hóa và session này; người dùng phải gửi form trong cùng phiên.
         String normalizedEmail = normalizeEmail(email);
-        if (!emailService.isSmtpConfigured()) {
-            throw new IllegalStateException("Chưa cấu hình SMTP. Hãy cấu hình máy chủ email trước khi đăng ký.");
+        if (!emailService.isEmailConfigured()) {
+            throw new IllegalStateException("Chưa cấu hình dịch vụ gửi email trước khi đăng ký.");
         }
 
         long now = Instant.now().getEpochSecond();
@@ -51,7 +51,7 @@ public class RegistrationEmailVerificationService {
 
         if (!emailService.sendNotificationEmailVerificationCode(normalizedEmail, code)) {
             clear(session);
-            throw new IllegalStateException("Không gửi được mã xác minh. Hãy kiểm tra cấu hình SMTP rồi thử lại.");
+            throw new IllegalStateException("Không gửi được mã xác minh. Hãy kiểm tra cấu hình email rồi thử lại.");
         }
     }
 

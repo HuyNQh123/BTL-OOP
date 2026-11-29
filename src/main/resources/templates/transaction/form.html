@@ -199,12 +199,22 @@
                     if (draft.suggestedAmount != null) amount.value = draft.suggestedAmount;
                     if (draft.transactionDate) transactionDate.value = draft.transactionDate;
                     if (draft.note) document.getElementById('note').value = draft.note;
-                    if (draft.suggestedCategory) {
-                        const option = [...category.options].find(o => o.value && o.textContent.trim() === draft.suggestedCategory);
-                        if (option) category.value = option.value;
-                    }
+                    const suggestedCategory = draft.suggestedCategory?.trim();
+                    const option = [...category.options].find(o => o.value && o.textContent.trim() === suggestedCategory);
+                    category.value = option?.value || '';
                     filter();
-                    aiParseMessage.textContent = `${draft.message || 'Đã điền bản nháp.'}${draft.confidence != null ? ` Độ tin cậy: ${Math.round(Number(draft.confidence) * 100)}%.` : ''}`;
+                    let usedOtherCategory = false;
+                    if (type.value === 'EXPENSE' && !category.value) {
+                        const other = [...category.options].find(o => o.value && o.dataset.type === 'EXPENSE'
+                            && o.dataset.other === 'true' && !o.hidden);
+                        if (other) {
+                            category.value = other.value;
+                            sourceEnvelope.value = '';
+                            filter();
+                            usedOtherCategory = true;
+                        }
+                    }
+                    aiParseMessage.textContent = `${draft.message || 'Đã điền bản nháp.'}${draft.confidence != null ? ` Độ tin cậy: ${Math.round(Number(draft.confidence) * 100)}%.` : ''}${usedOtherCategory ? ' Không tìm được danh mục có phong bì phù hợp; đã chọn Mục khác. Hãy chọn phong bì bù trước khi lưu.' : ''}`;
                     aiParseMessage.className = 'form-text mt-2 text-success';
                 };
                 document.getElementById('aiParseButton').addEventListener('click', async event => {

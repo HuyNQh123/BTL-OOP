@@ -23,7 +23,7 @@ public class RegistrationEmailVerificationService {
     private static final int MAX_ATTEMPTS = 5;
 
     private final EmailService emailService;
-
+    //kiểm tra email đã tồn tại
     public RegistrationEmailVerificationService(EmailService emailService) {
         this.emailService = emailService;
     }
@@ -48,7 +48,7 @@ public class RegistrationEmailVerificationService {
         session.setAttribute(EXPIRES_KEY, now + 600);
         session.setAttribute(SENT_KEY, now);
         session.setAttribute(ATTEMPTS_KEY, 0);
-
+        //gọi EmailService để gửi; nếu gửi thất bại thì xóa dữ liệu mã trong session.
         if (!emailService.sendNotificationEmailVerificationCode(normalizedEmail, code)) {
             clear(session);
             throw new IllegalStateException("Không gửi được mã xác minh. Hãy kiểm tra cấu hình email rồi thử lại.");

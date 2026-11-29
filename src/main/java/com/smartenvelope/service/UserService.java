@@ -98,8 +98,7 @@ public class UserService {
 
         // savedUser có ID do DB cấp; ID này được dùng làm owner_id và user_id ở các bảng sau.
         // 2. Tự động tạo Workspace cá nhân cho người dùng
-        Workspace personalWorkspace = new Workspace(
-                "Quỹ cá nhân của " + savedUser.getFullName(),
+        Workspace personalWorkspace = new Workspace("Quỹ cá nhân của " + savedUser.getFullName(),
                 WorkspaceType.PERSONAL,
                 "Không gian quản lý ngân sách cá nhân",
                 savedUser

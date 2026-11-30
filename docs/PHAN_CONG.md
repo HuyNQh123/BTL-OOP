@@ -12,15 +12,18 @@ Khi đọc một luồng, bắt đầu từ URL trong Controller, xem model/form
 
 ## TV1 — Đăng nhập, người dùng, hồ sơ và không gian quỹ
 
+[Mở mục lục toàn bộ file TV1 để đi theo từng luồng code](TV1_CODE_INDEX.md).
+
 **Nghiệp vụ:** đăng ký/xác thực, vai trò người dùng, hồ sơ cá nhân/đổi email, tạo và quản lý workspace, thành viên/lời mời, quyền truy cập, chức năng quản trị.
 
 **File cần làm chủ:**
 
-- Controllers: `controller/auth/AuthController.java`, `controller/user/ProfileController.java`, `controller/workspace/WorkspaceController.java`, `WorkspaceContextController.java`, `WorkspaceInvitationController.java`, `controller/admin/AdminController.java`, `AdminUserController.java`.
+- Controllers: `controller/auth/AuthController.java`, `controller/user/ProfileController.java`, `NotificationEmailController.java`, `controller/workspace/WorkspaceController.java`, `WorkspaceContextController.java`, `WorkspaceInvitationController.java`, `controller/admin/AdminController.java`, `AdminUserController.java`.
 - Services: `service/AuthService.java`, `RegistrationEmailVerificationService.java`, `UserService.java`, `CurrentUserService.java`, `CustomUserDetailsService.java`, `ProfileService.java`, `ProfileEmailChangeService.java`, `WorkspaceContextService.java`, `WorkspaceService.java`, `WorkspaceInvitationService.java`, `AdminService.java`.
 - DTO/entities/repositories: `dto/auth/`, `dto/user/`, `dto/workspace/`, `dto/admin/`; `entity/User.java`, `Workspace.java`, `Membership.java`, `WorkspaceInvitation.java`; `repository/UserRepository.java`, `WorkspaceRepository.java`, `MembershipRepository.java`, `WorkspaceInvitationRepository.java`.
-- Giao diện: `templates/auth/`, `templates/profile/`, `templates/workspaces/`, `templates/admin/`.
+- Giao diện: `templates/auth/`, `templates/profile/` (gồm `notification-email.html`), `templates/workspaces/`, `templates/admin/`.
 - Bảo mật và cấu hình: `config/SecurityConfig.java`, `config/NotificationEmailSuccessHandler.java`, `controller/advice/GlobalModelAttributeAdvice.java`.
+- `NotificationEmailController` thuộc thư mục `controller/user` vì quản lý email của `User`. Luồng gửi mã và thông báo vẫn dùng `NotificationEmailVerificationService`/`EmailService` của TV4.
 
 **Đọc theo thứ tự:** `SecurityConfig` → `AuthController` → `CustomUserDetailsService` → `CurrentUserService` → `UserService` → `WorkspaceContextService` → `WorkspaceService` → trang `workspaces`.
 
@@ -59,15 +62,18 @@ Khi đọc một luồng, bắt đầu từ URL trong Controller, xem model/form
 
 **File cần làm chủ:**
 
-- Controllers: `controller/settings/FinanceSettingsController.java`, `controller/alert/AlertController.java`, `controller/savings/SavingsGoalController.java`, `controller/account/NotificationEmailController.java`.
+- Controllers: `controller/settings/FinanceSettingsController.java`, `controller/alert/AlertController.java`, `controller/savings/SavingsGoalController.java`.
 - Services: `service/FinanceSettingsService.java`, `FinanceReminderScheduler.java`, `AlertService.java`, `NotificationEmailVerificationService.java`, `BudgetStreakService.java`, `SavingsGoalService.java`, `EmailService.java`.
 - DTO/entities/repositories: `dto/settings/FinanceSettingsRequest.java`, `dto/savings/`; `entity/UserFinanceSettings.java`, `Notification.java`, `SavingsGoal.java`, `PiggyBank.java`, `PiggyBankEntry.java`, `MonthClose.java`; `repository/UserFinanceSettingsRepository.java`, `NotificationRepository.java`, `SavingsGoalRepository.java`, `PiggyBankRepository.java`, `PiggyBankEntryRepository.java`, `MonthCloseRepository.java`.
-- Giao diện: `templates/settings/finance.html`, `templates/alert/list.html`, `templates/savings/`, `templates/account/notification-email.html`.
+- Giao diện: `templates/settings/finance.html`, `templates/alert/list.html`, `templates/savings/`.
 - `BudgetService` tham gia tính và xác nhận kỳ; phối hợp TV2. `EmailService` dùng chung với TV1 cho xác minh tài khoản/lời mời.
+- TV4 xử lý mã xác minh và gửi thông báo email; dữ liệu email nhận thông báo thuộc `User` của TV1. Form đang hiển thị trên trang `alert/list.html` và controller email nằm trong `controller/user`.
 
 **Đọc theo thứ tự:** `FinanceSettingsController` → `FinanceSettingsService` → `UserFinanceSettings` → `FinanceReminderScheduler` → `AlertService` → `SavingsGoalService` → các trang settings/alert/savings.
 
 ## TV5 — Tổng quan, báo cáo và AI
+
+**Giải thích chi tiết phần tích hợp AI, có liên kết Ctrl + Click tới từng luồng code:** [TV5_AI_GIAI_THICH_CODE.md](TV5_AI_GIAI_THICH_CODE.md).
 
 **Nghiệp vụ:** dashboard theo kỳ/quỹ, báo cáo thu chi và huy hiệu, gợi ý phân bổ từ lịch sử, nhập giao dịch bằng câu tự nhiên và bóc tách ảnh hóa đơn thành bản nháp.
 

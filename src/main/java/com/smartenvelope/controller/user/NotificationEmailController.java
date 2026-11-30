@@ -1,4 +1,4 @@
-package com.smartenvelope.controller.account;
+package com.smartenvelope.controller.user;
 
 import com.smartenvelope.service.NotificationEmailVerificationService;
 import org.springframework.stereotype.Controller;
